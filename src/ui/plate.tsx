@@ -26,9 +26,9 @@ export function Plate({ design, pinned, signedIn, first }: Props) {
     >
       <Link
         href={`/flash/${slug}`}
-        className="relative block flex-1 bg-plate p-4 outline-offset-[-3px]"
+        className="relative flex flex-1 items-center bg-plate p-4 outline-offset-[-3px]"
       >
-        <span className="relative block h-full" style={{ aspectRatio: ratio }}>
+        <span className="relative block w-full" style={{ aspectRatio: ratio }}>
           <Image
             src={picture}
             alt={title}
@@ -51,10 +51,19 @@ export function Plate({ design, pinned, signedIn, first }: Props) {
         </span>
         {isTaken(design) && <Taken />}
       </Link>
-      <div className="flex min-h-23 items-start gap-2 border-t border-hair px-3 py-2">
-        <p className="min-w-0 flex-1 leading-tight">
+      <div className="min-h-23 border-t border-hair px-3 py-2">
+        <div className="float-right ml-2">
+          <PinButton
+            designId={design.id}
+            title={title}
+            count={design.pinCount}
+            pinned={pinned}
+            signedIn={signedIn}
+          />
+        </div>
+        <p className="leading-tight">
           <span className="caps block text-soft">No. {number}</span>
-          <span className="block font-semibold text-balance">{title}</span>
+          <span className="block font-semibold">{title}</span>
           <Link
             href={`/artists/${artist.slug}`}
             className="block truncate text-sm hover:text-violet"
@@ -62,13 +71,6 @@ export function Plate({ design, pinned, signedIn, first }: Props) {
             {artist.name}
           </Link>
         </p>
-        <PinButton
-          designId={design.id}
-          title={title}
-          count={design.pinCount}
-          pinned={pinned}
-          signedIn={signedIn}
-        />
       </div>
     </li>
   );

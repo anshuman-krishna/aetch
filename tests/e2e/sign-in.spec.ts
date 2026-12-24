@@ -23,7 +23,7 @@ test('a new person gets in by mail, and the link works once', async ({ page }, {
   await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible();
   await page.goto(link);
   await page.getByRole('main').getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('alert')).toContainText('already used');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('already used');
 });
 
 test('the password-free sign-in is not part of a production build', async ({ request }) => {
