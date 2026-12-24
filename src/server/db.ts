@@ -3,9 +3,12 @@ import { Prisma, PrismaClient } from '@prisma/client';
 
 const kept = globalThis as unknown as { aetchDb?: PrismaClient };
 
+// with nothing set, pg would quietly try whatever happens to run on localhost:5432
+const url = process.env.DATABASE_URL || 'postgresql://database-url-is-not-set.invalid/';
+
 /** One client per process; kept across hot reloads so dev does not run out of connections. */
 export const db = (kept.aetchDb ??= new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg({ connectionString: url }),
 }));
 
 export type Tx = Prisma.TransactionClient;
