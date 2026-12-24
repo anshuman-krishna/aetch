@@ -1,0 +1,101 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { db } from '@/server/db';
+import { requireViewer } from '@/server/viewer';
+import { Field } from '@/ui/field';
+import { Page } from '@/ui/page';
+import { SendForm } from '@/ui/send-form';
+import { StylePicker } from '@/ui/style-picker';
+
+export const metadata: Metadata = { title: 'Settings' };
+
+export default async function Settings() {
+  const me = await requireViewer('/settings');
+  const [user, others] = await Promise.all([
+    db.user.findUniqueOrThrow({ where: { id: me.id }, select: { bio: true, taste: true } }),
+    db.session.count({
+      where: { userId: me.id, id: { not: me.sessionId }, expires: { gt: new Date() } },
+    }),
+  ]);
+
+  return (
+    <Page narrow title="Settings">
+      <section aria-labelledby="you" className="border-b border-ink p-4 sm:p-6">
+        <h2 id="you" className="mb-4 text-xl font-semibold">
+          You
+        </h2>
+        <SendForm to="/api/me" method="PATCH" submit="Save">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Name">
+              {(ids) => (
+                <input
+                  {...ids}
+                  name="name"
+                  defaultValue={me.name ?? ''}
+                  required
+                  maxLength={80}
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Username">
+              {(ids) => (
+                <input
+                  {...ids}
+                  name="username"
+                  defaultValue={me.username ?? ''}
+                  required
+                  minLength={3}
+                  maxLength={30}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="field"
+                />
+              )}
+            </Field>
+          </div>
+          <Field label="About you">
+            {(ids) => (
+              <textarea
+                {...ids}
+                name="bio"
+                defaultValue={user.bio ?? ''}
+                rows={3}
+                maxLength={500}
+                className="field"
+              />
+            )}
+          </Field>
+          <StylePicker name="taste" legend="Styles you like" picked={user.taste} />
+        </SendForm>
+      </section>
+      <section aria-labelledby="safety" className="grid gap-5 p-4 sm:p-6">
+        <h2 id="safety" className="text-xl font-semibold">
+          Signing in
+        </h2>
+        <p>
+          You sign in with <strong>{me.email}</strong>. A second step by phone is{' '}
+          {me.twoFactor === 'passed' ? 'on' : 'off'}.{' '}
+          <Link href="/settings/two-factor" className="link">
+            {me.twoFactor === 'passed' ? 'Change that' : 'Turn it on'}
+          </Link>
+        </p>
+        {others > 0 ? (
+          <SendForm
+            to="/api/me/sessions"
+            method="DELETE"
+            submit="Sign out everywhere else"
+            look="line"
+            done="done"
+          >
+            <p>
+              You are also signed in on {others} other {others === 1 ? 'device' : 'devices'}.
+            </p>
+          </SendForm>
+        ) : (
+          <p className="text-soft">This is the only place you are signed in.</p>
+        )}
+      </section>
+    </Page>
+  );
+}

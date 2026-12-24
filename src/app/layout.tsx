@@ -1,9 +1,15 @@
 import type { Metadata, Viewport } from 'next';
+import { Archivo, Grenze_Gotisch } from 'next/font/google';
+import { cookies } from 'next/headers';
 import { env } from '@/server/env';
+import { Masthead } from '@/ui/masthead';
 import './globals.css';
 
 // every page carries its own script nonce, so none can be rendered ahead of time
 export const dynamic = 'force-dynamic';
+
+const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' });
+const grenze = Grenze_Gotisch({ subsets: ['latin'], variable: '--font-grenze' });
 
 export function generateMetadata(): Metadata {
   return {
@@ -15,10 +21,18 @@ export function generateMetadata(): Metadata {
 
 export const viewport: Viewport = { colorScheme: 'light dark' };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const theme = (await cookies()).get('theme')?.value;
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html
+      lang="en"
+      data-theme={theme === 'light' || theme === 'dark' ? theme : undefined}
+      className={`${archivo.variable} ${grenze.variable}`}
+    >
+      <body>
+        <Masthead />
+        {children}
+      </body>
     </html>
   );
 }

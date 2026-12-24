@@ -1,1 +1,127 @@
 @import 'tailwindcss';
+
+@theme inline {
+  --color-wall: var(--wall);
+  --color-paper: var(--paper);
+  --color-plate: var(--plate);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-hair: var(--hair);
+  --color-violet: var(--violet);
+  --color-red: var(--red);
+  --font-sans: var(--font-archivo), 'Arial Narrow', Arial, sans-serif;
+  --font-gothic: var(--font-grenze), Georgia, serif;
+  --radius-*: initial;
+}
+
+:root {
+  color-scheme: light dark;
+  --wall: light-dark(#d9dcd8, #121317);
+  --paper: light-dark(#f8f8f4, #1b1c21);
+  /* what drawings sit on: still paper when the lights are off */
+  --plate: light-dark(#fdfdfa, #dcd8cc);
+  --ink: light-dark(#16171b, #eeebe3);
+  --soft: light-dark(#54575e, #a5a7ad);
+  --hair: light-dark(#bcbfba, #3b3d45);
+  --violet: light-dark(#4a33b0, #afa2ff);
+  --red: light-dark(#bd1c28, #ff7a70);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background: var(--wall);
+    color: var(--ink);
+    scrollbar-color: var(--soft) transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  :focus-visible {
+    outline: 2px solid var(--violet);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--violet);
+    color: var(--paper);
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* captions: narrow capitals, the way a flash sheet labels its drawings */
+@utility caps {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-stretch: 78%;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+@utility gothic {
+  font-family: var(--font-gothic);
+  font-weight: 600;
+  line-height: 0.95;
+}
+
+/* a real centimetre rule, as far as css centimetres go */
+@utility ruler {
+  height: 0.42cm;
+  background: var(--ink);
+  mask: url('/ruler.svg') repeat-x left top / 60cm 0.42cm;
+}
+
+@utility field {
+  width: 100%;
+  border: 1px solid var(--soft);
+  background: var(--paper);
+  padding: 0.55rem 0.7rem;
+  color: var(--ink);
+  &::placeholder {
+    color: var(--soft);
+  }
+  &:hover {
+    border-color: var(--ink);
+  }
+  &:user-invalid {
+    border-color: var(--red);
+  }
+}
+
+@utility link {
+  color: var(--violet);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}

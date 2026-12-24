@@ -31,6 +31,17 @@ test('who may call what', async () => {
   expect(table).toMatchInlineSnapshot(`
     [
       "GET /api/auth/callback/[provider]: anyone",
+      "POST /api/dev/sign-in: anyone",
+      "PATCH /api/me: newcomer",
+      "DELETE /api/me/sessions: newcomer",
+      "POST /api/me/two-factor/recovery: member",
+      "DELETE /api/me/two-factor: member",
+      "POST /api/me/two-factor: member",
+      "PUT /api/me/two-factor: member",
+      "POST /api/sign-in/code: session",
+      "POST /api/sign-in/google: anyone",
+      "POST /api/sign-in: anyone",
+      "POST /api/sign-out: session",
     ]
   `);
 });
