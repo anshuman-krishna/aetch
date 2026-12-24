@@ -16,7 +16,7 @@ type Value = string | number | boolean | null | string[];
 function readFields(form: HTMLFormElement): Record<string, Value> {
   const fields: Record<string, Value> = {};
   for (const el of form.elements) {
-    if (!('name' in el) || !el.name || el.matches(':disabled')) continue;
+    if (!('name' in el) || !el.name || el.matches(':disabled, [type=file]')) continue;
     const input = el as HTMLInputElement;
     if (input.type === 'checkbox' && input.dataset.list !== undefined) {
       const list = (fields[input.name] ??= []) as string[];
@@ -31,6 +31,14 @@ function readFields(form: HTMLFormElement): Record<string, Value> {
   return fields;
 }
 
+function withFile(form: HTMLFormElement): FormData {
+  const data = new FormData();
+  data.set('fields', JSON.stringify(readFields(form)));
+  const picked = form.querySelector<HTMLInputElement>('input[type=file]')?.files?.[0];
+  if (picked) data.set('file', picked);
+  return data;
+}
+
 interface Props {
   to: string;
   method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -38,7 +46,7 @@ interface Props {
   look?: 'solid' | 'line' | 'red';
   /** shown after it worked, when the answer does not send people elsewhere */
   done?: string;
-  /** send fields and files as they are instead of as json */
+  /** the form has a file input: sends the picture next to the fields */
   files?: boolean;
   clear?: boolean;
   aside?: ReactNode;
@@ -68,7 +76,7 @@ export function SendForm({
     event.preventDefault();
     const form = event.currentTarget;
     setWorked(false);
-    const body = files ? new FormData(form) : readFields(form);
+    const body = files ? withFile(form) : readFields(form);
     const result = await run(() => send<{ next?: string } | undefined>(to, body, method));
     if (!result) return;
     if (result.answer?.next) router.push(result.answer.next);

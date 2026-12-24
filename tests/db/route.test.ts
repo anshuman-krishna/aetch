@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HttpError, readForm, route, type Who } from '@/server/route';
+import { HttpError, readUpload, route, type Who } from '@/server/route';
 import { aPerson, call, signedIn } from './world';
 
 const ok = () => ({ ok: true });
@@ -101,19 +101,31 @@ describe('writes', () => {
 });
 
 describe('forms', () => {
+  const fields = z.object({ note: z.string().max(5) });
   const handler = route({ who: 'anyone' }, async ({ req }) => {
-    const form = await readForm(req, 1000);
-    return { note: form.get('note') };
+    const form = await readUpload(req, 1000, fields);
+    return { ...form.fields, bytes: form.file?.length ?? 0 };
   });
-  const withNote = (note: string) => {
-    const form = new FormData();
-    form.set('note', note);
-    return form;
+  const form = (given: string, file?: string) => {
+    const data = new FormData();
+    data.set('fields', given);
+    if (file) data.set('file', new Blob([file]));
+    return data;
   };
 
-  test('are read up to a limit', async () => {
-    expect((await call(handler, { form: withNote('hi') })).body).toEqual({ note: 'hi' });
-    expect((await call(handler, { form: withNote('x'.repeat(2000)) })).status).toBe(413);
+  test('hand over the file and the checked fields', async () => {
+    const res = await call(handler, { form: form('{"note":"hi","isAdmin":true}', 'abc') });
+    expect(res.body).toEqual({ note: 'hi', bytes: 3 });
+    expect((await call(handler, { form: form('{"note":"hi"}') })).body).toEqual({
+      note: 'hi',
+      bytes: 0,
+    });
+  });
+
+  test('refuse fields that do not fit, broken fields and big files', async () => {
+    expect((await call(handler, { form: form('{"note":"too long"}') })).status).toBe(400);
+    expect((await call(handler, { form: form('{"note":') })).status).toBe(400);
+    expect((await call(handler, { form: form('{}', 'x'.repeat(2000)) })).status).toBe(413);
   });
 
   test('are cut off by what arrives, not by what was announced', async () => {

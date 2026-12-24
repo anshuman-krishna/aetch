@@ -157,7 +157,8 @@ export async function assertWithin(rule: Rule, who: string, times?: number) {
 }
 
 async function readCapped(req: Request, limit: number): Promise<Uint8Array<ArrayBuffer>> {
-  const tooBig = new HttpError(413, `that is over the ${Math.round(limit / 1024)} kB limit`);
+  const most = limit < 1e6 ? `${limit >> 10} kB` : `${limit >> 20} MB`;
+  const tooBig = new HttpError(413, `that is over the ${most} limit`);
   if (Number(req.headers.get('content-length')) > limit) throw tooBig;
 
   const chunks: Uint8Array[] = [];
@@ -189,16 +190,27 @@ async function readJson(req: Request): Promise<unknown> {
   }
 }
 
-/** A multipart form with one file and some text fields, refused before it is held in memory. */
-export async function readForm(req: Request, limit: number): Promise<FormData> {
+/**
+ * A form with a `file` and, as json, its `fields`. Refused before it is held in memory when it is
+ * too big, and the fields go through a schema like any other body.
+ */
+export async function readUpload<S extends z.ZodType>(req: Request, limit: number, schema: S) {
   const type = req.headers.get('content-type') ?? '';
   if (!type.startsWith('multipart/form-data')) throw new HttpError(415, 'send a form');
   const bytes = await readCapped(req, limit);
+  let file: FormDataEntryValue | null;
+  let fields: unknown;
   try {
-    return await new Response(bytes, { headers: { 'content-type': type } }).formData();
+    const form = await new Response(bytes, { headers: { 'content-type': type } }).formData();
+    file = form.get('file');
+    fields = JSON.parse(String(form.get('fields') ?? '{}'));
   } catch {
     throw new HttpError(400, 'that form could not be read');
   }
+  return {
+    fields: check(schema, fields) as z.output<S>,
+    file: file instanceof Blob && file.size ? new Uint8Array(await file.arrayBuffer()) : null,
+  };
 }
 
 function respond(answer: Answer): Response {
