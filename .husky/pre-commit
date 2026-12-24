@@ -1,15 +1,8 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-# block secrets in staged content
+# secrets first, then format and lint what is staged
 if command -v gitleaks >/dev/null 2>&1; then
-  gitleaks protect --staged --redact --config .gitleaks.toml || {
-    echo "✗ gitleaks found possible secret. Stash or amend, then commit."
-    exit 1
-  }
+  gitleaks protect --staged --redact --config .gitleaks.toml
 else
-  echo "(gitleaks not installed — skipping local secret scan; CI still runs it)"
+  echo "gitleaks is not installed, so secrets are only checked in ci"
 fi
 
-# format + lint only changed files
 npx lint-staged

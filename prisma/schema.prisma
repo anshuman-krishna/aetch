@@ -6,21 +6,57 @@ datasource db {
   provider = "postgresql"
 }
 
-// auth models (nextauth)
+// ---- people and sign-in
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  /// storage key of the picture, never a remote url
+  image         String?
+  username      String?   @unique
+  bio           String?
+  /// styles picked when signing up; used to suggest artists before there are pins to go by
+  taste         Style[]
+  isAdmin       Boolean   @default(false)
+  suspendedAt   DateTime?
+  /// sealed with a key derived from AUTH_SECRET
+  totpSecret    String?
+  totpEnabledAt DateTime?
+  /// time step of the last accepted code, so a code works once
+  totpLastStep  Int?
+  recoveryCodes String[]
+  createdAt     DateTime  @default(now())
+
+  accounts      Account[]
+  sessions      Session[]
+  artist        Artist?
+  shops         Shop[]
+  pins          Pin[]
+  tryOns        TryOn[]
+  bookings      Booking[]
+  reviews       Review[]
+  posts         Post[]
+  postLikes     PostLike[]
+  comments      Comment[]
+  following     Follow[]             @relation("follower")
+  followers     Follow[]             @relation("following")
+  conversations ConversationMember[]
+  messages      Message[]
+  notifications Notification[]
+  reports       Report[]
+  drawings      Drawing[]
+  sheets        Sheet[]
+  events        EventGuest[]
+}
 
 model Account {
-  id                String  @id @default(cuid())
+  id                String @id @default(cuid())
   userId            String
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -29,10 +65,14 @@ model Account {
 }
 
 model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
+  id           String    @id @default(cuid())
+  /// sha-256 of the cookie value
+  sessionToken String    @unique
   userId       String
   expires      DateTime
+  /// when this session passed the two-factor step
+  twoFactorAt  DateTime?
+  createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -47,214 +87,9 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
-// core models
+// ---- artists and shops
 
-model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  bio           String?   @db.Text
-  username      String?   @unique
-  roles              UserRole[] @default([USER])
-  onboardingComplete Boolean   @default(false)
-  favoriteStyles     String[]
-  // totp 2fa fields
-  totpSecret         String?
-  totpEnabledAt      DateTime?
-  totpRecoveryCodes  String[]
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-
-  accounts     Account[]
-  sessions     Session[]
-  artist       Artist?
-  posts        Post[]
-  comments     Comment[]
-  reviews      Review[]
-  bookings     Booking[]
-  likes         Like[]
-  savedTattoos  SavedTattoo[]
-  followers     Follower[] @relation("Following")
-  following     Follower[] @relation("Followers")
-  notifications  Notification[]
-  aiGenerations    AIGeneration[]
-  tattooPreviews   TattooPreview[]
-  conversations    ConversationParticipant[]
-  sentMessages     Message[]
-  reports          Report[]
-  auditLogs        AdminAuditLog[]
-  uploadJobs       UploadJob[]
-  collections      Collection[]
-
-  @@index([email])
-  @@index([username])
-}
-
-enum UserRole {
-  USER
-  ARTIST
-  SHOP_OWNER
-  ADMIN
-}
-
-model Artist {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  displayName String
-  slug        String   @unique
-  bio         String?  @db.Text
-  specialties String[]
-  hourlyRate  Decimal? @db.Decimal(10, 2)
-  currency    String   @default("USD")
-  location    String?
-  latitude    Float?
-  longitude   Float?
-  website     String?
-  instagram   String?
-  verified    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  shop          Shop?               @relation(fields: [shopId], references: [id])
-  shopId        String?
-  tattoos       Tattoo[]
-  bookings      Booking[]
-  reviews       Review[]
-  availability  ArtistAvailability[]
-  shopArtists   ShopArtist[]
-  styleDna      ArtistStyleDna?
-
-  @@index([userId])
-  @@index([slug])
-  @@index([shopId])
-  @@index([location])
-  @@index([verified])
-}
-
-// per-artist style fingerprint, recomputed weekly from portfolio tattoos
-model ArtistStyleDna {
-  id           String   @id @default(cuid())
-  artistId     String   @unique
-  // style weights as { TRADITIONAL: 0.6, JAPANESE: 0.25, ... } summing to ~1
-  weights      Json
-  // optional aggregate embedding vector for similarity search.
-  // stored as float[] until pgvector migration lands.
-  embedding    Float[]
-  sampleSize   Int      @default(0)
-  computedAt   DateTime @default(now())
-
-  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
-
-  @@index([artistId])
-  @@index([computedAt])
-}
-
-model Shop {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?  @db.Text
-  address     String?
-  city        String?
-  state       String?
-  country     String?
-  zipCode     String?
-  latitude    Float?
-  longitude   Float?
-  phone       String?
-  email       String?
-  website     String?
-  image       String?
-  coverImage  String?
-  verified    Boolean  @default(false)
-  ownerId     String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  artists     Artist[]
-  shopArtists ShopArtist[]
-  bookings    Booking[]
-  reviews     Review[]
-
-  @@index([slug])
-  @@index([city])
-  @@index([ownerId])
-  @@index([verified])
-}
-
-// shop artist membership
-model ShopArtist {
-  id        String         @id @default(cuid())
-  shopId    String
-  artistId  String
-  role      ShopArtistRole @default(ARTIST)
-  createdAt DateTime       @default(now())
-
-  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
-
-  @@unique([shopId, artistId])
-  @@index([shopId])
-  @@index([artistId])
-}
-
-enum ShopArtistRole {
-  OWNER
-  LEAD_ARTIST
-  ARTIST
-  GUEST
-  APPRENTICE
-}
-
-model Tattoo {
-  id            String      @id @default(cuid())
-  title         String
-  slug          String      @unique
-  description   String?     @db.Text
-  imageUrl      String
-  thumbnailUrl  String?
-  blurDataUrl   String?
-  styles        TattooStyle[]
-  bodyPlacement String?
-  colorType     ColorType   @default(COLOR)
-  width         Float?
-  height        Float?
-  likesCount    Int         @default(0)
-  viewsCount    Int         @default(0)
-  artistId      String
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-
-  artist     Artist       @relation(fields: [artistId], references: [id], onDelete: Cascade)
-  posts      Post[]
-  likes      Like[]
-  savedBy    SavedTattoo[]
-
-  @@index([artistId])
-  @@index([bodyPlacement])
-  @@index([createdAt])
-  @@index([likesCount])
-  @@index([colorType])
-}
-
-model SavedTattoo {
-  id        String   @id @default(cuid())
-  userId    String
-  tattooId  String
-  createdAt DateTime @default(now())
-
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tattoo Tattoo @relation(fields: [tattooId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, tattooId])
-  @@index([userId])
-  @@index([tattooId])
-}
-
-enum TattooStyle {
+enum Style {
   TRADITIONAL
   NEO_TRADITIONAL
   JAPANESE
@@ -272,500 +107,595 @@ enum TattooStyle {
   OTHER
 }
 
-enum ColorType {
-  COLOR
-  BLACK_AND_GREY
-  MIXED
+enum Placement {
+  FOREARM
+  UPPER_ARM
+  WRIST
+  HAND
+  FINGER
+  SHOULDER
+  CHEST
+  RIBS
+  BACK
+  HIP
+  THIGH
+  CALF
+  ANKLE
+  FOOT
+  NECK
+  BEHIND_EAR
+  HALF_SLEEVE
+  SLEEVE
+  OTHER
 }
 
-model Post {
-  id            String   @id @default(cuid())
-  caption       String?  @db.Text
-  imageUrl      String?
-  tags          String[]
-  authorId      String
-  tattooId      String?
-  // repost / quote-tweet semantics
-  repostOfId    String?
-  likesCount    Int      @default(0)
-  commentsCount Int      @default(0)
-  repostsCount  Int      @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+model Artist {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  name           String
+  slug           String   @unique
+  bio            String?
+  styles         Style[]
+  /// whole units of `currency`
+  hourlyRate     Int?
+  currency       String   @default("USD") @db.Char(3)
+  city           String?
+  country        String?
+  /// iana name; working hours and bookings are read on this clock
+  timeZone       String   @default("UTC")
+  website        String?
+  instagram      String?
+  verified       Boolean  @default(false)
+  takingBookings Boolean  @default(true)
+  noticeHours    Int      @default(24)
+  createdAt      DateTime @default(now())
 
-  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  tattoo   Tattoo?   @relation(fields: [tattooId], references: [id])
-  comments Comment[]
-  likes    Like[]
-  repostOf Post?     @relation("Reposts", fields: [repostOfId], references: [id])
-  reposts  Post[]    @relation("Reposts")
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hours       WorkingHours[]
+  timeOff     TimeOff[]
+  designs     Design[]
+  bookings    Booking[]
+  reviews     Review[]
+  memberships ShopMember[]
 
-  @@index([authorId])
-  @@index([tattooId])
-  @@index([createdAt])
-  @@index([likesCount])
-  @@index([repostOfId])
-  @@index([tags])
+  @@index([city])
 }
 
-model Comment {
-  id        String   @id @default(cuid())
-  content   String   @db.Text
-  authorId  String
-  postId    String
-  parentId  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model WorkingHours {
+  artistId String
+  /// 0 is sunday
+  weekday  Int
+  /// minutes after midnight on the artist's clock
+  opens    Int
+  closes   Int
 
-  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
-  replies Comment[] @relation("CommentReplies")
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
 
-  @@index([postId])
-  @@index([authorId])
-  @@index([parentId])
+  @@id([artistId, weekday])
 }
 
-model Review {
-  id        String   @id @default(cuid())
-  rating    Int
-  content   String?  @db.Text
-  authorId  String
-  artistId  String?
-  shopId    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model TimeOff {
+  id       String   @id @default(cuid())
+  artistId String
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+  note     String?
 
-  author User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  artist Artist? @relation(fields: [artistId], references: [id])
-  shop   Shop?   @relation(fields: [shopId], references: [id])
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
 
+  @@index([artistId, endsOn])
+}
+
+model Shop {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  street      String?
+  city        String
+  region      String?
+  country     String
+  postcode    String?
+  latitude    Float?
+  longitude   Float?
+  phone       String?
+  email       String?
+  website     String?
+  verified    Boolean  @default(false)
+  ownerId     String
+  createdAt   DateTime @default(now())
+
+  owner    User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members  ShopMember[]
+  bookings Booking[]
+
+  @@index([city])
+  @@index([ownerId])
+}
+
+enum ShopRole {
+  RESIDENT
+  GUEST
+  APPRENTICE
+}
+
+model ShopMember {
+  shopId     String
+  artistId   String
+  role       ShopRole  @default(RESIDENT)
+  /// null while the artist has not said yes
+  acceptedAt DateTime?
+
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([shopId, artistId])
   @@index([artistId])
-  @@index([shopId])
-  @@index([authorId])
 }
 
-model Booking {
-  id              String        @id @default(cuid())
-  userId          String
-  artistId        String
-  shopId          String?
-  date            DateTime
-  duration        Int?
-  description     String?       @db.Text
-  tattooIdea      String?       @db.Text
-  placement       String?
-  size            String?
-  referenceImages String[]
-  reference       String?
-  status          BookingStatus @default(PENDING)
-  price           Decimal?      @db.Decimal(10, 2)
-  // estimator output for training data
-  estimatedPrice  Decimal?      @db.Decimal(10, 2)
-  finalPrice      Decimal?      @db.Decimal(10, 2)
-  currency        String        @default("USD")
-  artistNotes     String?       @db.Text
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+// ---- flash and finished work
 
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  artist        Artist         @relation(fields: [artistId], references: [id])
-  shop          Shop?          @relation(fields: [shopId], references: [id])
-  notifications Notification[]
-  conversation  Conversation?
-
-  @@index([userId])
-  @@index([artistId])
-  @@index([shopId])
-  @@index([date])
-  @@index([status])
+enum DesignKind {
+  /// a drawing: can be tried on and printed as a stencil
+  FLASH
+  /// a photo of a finished tattoo
+  WORK
 }
+
+enum Palette {
+  BLACK
+  /// black with one other ink
+  ACCENT
+  COLOUR
+}
+
+enum Detail {
+  SIMPLE
+  MODERATE
+  DETAILED
+  INTRICATE
+}
+
+model Design {
+  id         String     @id @default(cuid())
+  /// the plate number printed next to the drawing
+  number     Int        @unique @default(autoincrement())
+  title      String
+  slug       String     @unique
+  notes      String?
+  kind       DesignKind @default(FLASH)
+  imageKey   String
+  width      Int
+  height     Int
+  styles     Style[]
+  placement  Placement?
+  palette    Palette    @default(BLACK)
+  detail     Detail     @default(MODERATE)
+  /// smallest size the artist will do it at
+  minWidthCm Float?
+  /// drawn to be tattooed once
+  oneOff     Boolean    @default(false)
+  pinCount   Int        @default(0)
+  artistId   String
+  createdAt  DateTime   @default(now())
+
+  artist   Artist      @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  days     DesignDay[]
+  pins     Pin[]
+  sheets   SheetItem[]
+  tryOns   TryOn[]
+  bookings Booking[]
+  posts    Post[]
+
+  @@index([artistId, createdAt])
+  @@index([kind, createdAt])
+  @@index([kind, pinCount])
+  @@index([styles], type: Gin)
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+/// how often a drawing was looked at and tried on, per day: the artist's numbers and "trending"
+model DesignDay {
+  designId String
+  day      DateTime @db.Date
+  views    Int      @default(0)
+  tryOns   Int      @default(0)
+
+  design Design @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@id([designId, day])
+  @@index([day])
+}
+
+model Pin {
+  userId    String
+  designId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  design Design @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@id([userId, designId])
+  @@index([designId])
+}
+
+/// drawings somebody laid out together
+model Sheet {
+  id        String   @id @default(cuid())
+  ownerId   String
+  title     String
+  slug      String
+  note      String?
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  owner User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items SheetItem[]
+
+  @@unique([ownerId, slug])
+}
+
+model SheetItem {
+  sheetId   String
+  designId  String
+  note      String?
+  createdAt DateTime @default(now())
+
+  sheet  Sheet  @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  design Design @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@id([sheetId, designId])
+  @@index([designId])
+}
+
+/// a finished try-on picture somebody chose to keep; the photo itself is never uploaded on its own
+model TryOn {
+  id        String     @id @default(cuid())
+  userId    String
+  designId  String?
+  imageKey  String
+  widthCm   Float
+  placement Placement?
+  createdAt DateTime   @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  design  Design?  @relation(fields: [designId], references: [id], onDelete: SetNull)
+  booking Booking?
+
+  @@index([userId, createdAt])
+}
+
+// ---- bookings
 
 enum BookingStatus {
-  PENDING
+  REQUESTED
   CONFIRMED
+  DECLINED
   CANCELLED
+  EXPIRED
   COMPLETED
   NO_SHOW
 }
 
-// artist availability
+/// the migration adds an exclusion constraint: one artist, no overlapping live bookings
+model Booking {
+  id           String        @id @default(cuid())
+  /// null once the client has deleted their account; clientName stays in the artist's diary
+  clientId     String?
+  clientName   String
+  artistId     String
+  shopId       String?
+  designId     String?
+  tryOnId      String?       @unique
+  startsAt     DateTime      @db.Timestamptz(3)
+  endsAt       DateTime      @db.Timestamptz(3)
+  timeZone     String
+  status       BookingStatus @default(REQUESTED)
+  /// an unanswered request gives the slot back after this
+  holdUntil    DateTime      @db.Timestamptz(3)
+  idea         String
+  placement    Placement?
+  widthCm      Float?
+  estimateLow  Int?
+  estimateHigh Int?
+  price        Int?
+  currency     String        @db.Char(3)
+  /// a one-off design can only be held by one live booking
+  claimsDesign Boolean       @default(false)
+  createdAt    DateTime      @default(now())
 
-model ArtistAvailability {
+  client User?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  artist Artist         @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  shop   Shop?          @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  design Design?        @relation(fields: [designId], references: [id], onDelete: SetNull)
+  tryOn  TryOn?         @relation(fields: [tryOnId], references: [id], onDelete: SetNull)
+  events BookingEvent[]
+  review Review?
+
+  @@index([artistId, startsAt])
+  @@index([clientId, startsAt])
+  @@index([shopId, startsAt])
+  @@index([status, holdUntil])
+}
+
+model BookingEvent {
+  id        String        @id @default(cuid())
+  bookingId String
+  status    BookingStatus
+  /// who did it: "client", "artist" or "system"
+  by        String
+  note      String?
+  createdAt DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+}
+
+/// one per finished booking, written by the person who sat in the chair
+model Review {
   id        String   @id @default(cuid())
+  bookingId String   @unique
   artistId  String
-  dayOfWeek Int
-  startTime String
-  endTime   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
-
-  @@unique([artistId, dayOfWeek])
-  @@index([artistId])
-}
-
-// notifications
-
-model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  type      NotificationType
-  title     String
-  message   String           @db.Text
-  read      Boolean          @default(false)
-  bookingId String?
-  link      String?
-  createdAt DateTime         @default(now())
-
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  booking Booking? @relation(fields: [bookingId], references: [id])
-
-  @@index([userId, read])
-  @@index([userId, createdAt])
-  @@index([bookingId])
-}
-
-enum NotificationType {
-  BOOKING_REQUEST
-  BOOKING_CONFIRMED
-  BOOKING_CANCELLED
-  BOOKING_COMPLETED
-  NEW_REVIEW
-  NEW_FOLLOWER
-  POST_LIKE
-  POST_COMMENT
-  NEW_MESSAGE
-  SYSTEM
-}
-
-model Follower {
-  id          String   @id @default(cuid())
-  followerId  String
-  followingId String
-  createdAt   DateTime @default(now())
-
-  follower  User @relation("Followers", fields: [followerId], references: [id], onDelete: Cascade)
-  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
-
-  @@unique([followerId, followingId])
-  @@index([followerId])
-  @@index([followingId])
-}
-
-// ai generations
-
-model AIGeneration {
-  id        String   @id @default(cuid())
-  userId    String
-  prompt    String   @db.Text
-  imageUrl  String?
-  style     String?
-  placement String?
-  colorType String?
-  status    AIGenerationStatus @default(PENDING)
+  authorId  String?
+  rating    Int
+  body      String?
   createdAt DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  artist  Artist  @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
-  @@index([userId])
-  @@index([createdAt])
-  @@index([status])
+  @@index([artistId, createdAt])
 }
 
-enum AIGenerationStatus {
-  PENDING
-  COMPLETED
-  FAILED
-}
-
-// ar tattoo previews
-
-model TattooPreview {
-  id          String   @id @default(cuid())
-  userId      String
-  bodyImageUrl String
-  tattooImageUrl String
-  previewImageUrl String?
-  placement   String?
-  positionX   Float    @default(50)
-  positionY   Float    @default(50)
-  scale       Float    @default(1)
-  rotation    Float    @default(0)
-  opacity     Float    @default(0.85)
-  createdAt   DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([createdAt])
-}
-
-model Like {
-  id        String   @id @default(cuid())
-  userId    String
-  postId    String?
-  tattooId  String?
-  createdAt DateTime @default(now())
-
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  post   Post?   @relation(fields: [postId], references: [id], onDelete: Cascade)
-  tattoo Tattoo? @relation(fields: [tattooId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, postId])
-  @@unique([userId, tattooId])
-  @@index([userId])
-  @@index([postId])
-  @@index([tattooId])
-}
-
-// messaging
+// ---- messages and notifications
 
 model Conversation {
-  id           String   @id @default(cuid())
-  bookingId    String?  @unique
-  lastMessage  String?  @db.Text
-  lastActivity DateTime @default(now())
-  createdAt    DateTime @default(now())
+  id            String   @id @default(cuid())
+  /// both user ids, sorted, so two people share one thread
+  pair          String   @unique
+  lastMessageAt DateTime @default(now())
 
-  booking      Booking?                  @relation(fields: [bookingId], references: [id])
-  participants ConversationParticipant[]
-  messages     Message[]
-
-  @@index([lastActivity])
+  members  ConversationMember[]
+  messages Message[]
 }
 
-model ConversationParticipant {
-  id             String   @id @default(cuid())
+model ConversationMember {
   conversationId String
   userId         String
-  lastReadAt     DateTime @default(now())
-  createdAt      DateTime @default(now())
+  lastReadAt     DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([conversationId, userId])
+  @@id([conversationId, userId])
   @@index([userId])
-  @@index([conversationId])
 }
 
 model Message {
   id             String   @id @default(cuid())
   conversationId String
   senderId       String
-  content        String   @db.Text
-  read           Boolean  @default(false)
+  body           String
   createdAt      DateTime @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
-  @@index([senderId])
 }
 
-// content reports
-model Report {
-  id          String       @id @default(cuid())
-  reporterId  String
-  reason      String       @db.Text
-  targetType  ReportTarget
-  targetId    String
-  status      ReportStatus @default(PENDING)
-  createdAt   DateTime     @default(now())
-
-  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
-
-  @@index([reporterId])
-  @@index([targetType, targetId])
-  @@index([status])
-}
-
-enum ReportTarget {
-  USER
-  POST
-  TATTOO
+enum NotificationKind {
+  BOOKING
+  REVIEW
+  MESSAGE
+  FOLLOW
+  LIKE
   COMMENT
+  SHOP
 }
 
-enum ReportStatus {
-  PENDING
-  REVIEWED
-  RESOLVED
-  DISMISSED
-}
-
-// admin audit log
-model AdminAuditLog {
-  id          String          @id @default(cuid())
-  actorId     String
-  action      AdminAuditAction
-  targetType  String?
-  targetId    String?
-  metadata    Json?
-  ipAddress   String?
-  userAgent   String?
-  createdAt   DateTime        @default(now())
-
-  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
-
-  @@index([actorId])
-  @@index([action])
-  @@index([targetType, targetId])
-  @@index([createdAt])
-}
-
-enum AdminAuditAction {
-  USER_DISABLE
-  USER_ENABLE
-  USER_ROLE_CHANGE
-  POST_REMOVE
-  TATTOO_REMOVE
-  COMMENT_REMOVE
-  REPORT_RESOLVE
-  REPORT_DISMISS
-  ARTIST_VERIFY
-  SHOP_VERIFY
-  TOTP_ENROLL
-  TOTP_DISABLE
-}
-
-// upload audit + av scan tracking
-model UploadJob {
-  id           String          @id @default(cuid())
-  userId       String
-  bucket       String
-  key          String
-  contentType  String
-  sizeBytes    Int?
-  scanStatus   AvScanStatus    @default(PENDING)
-  scanResult   String?
-  scannedAt    DateTime?
-  createdAt    DateTime        @default(now())
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  kind      NotificationKind
+  text      String
+  href      String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([bucket, key])
-  @@index([userId])
-  @@index([scanStatus])
+  @@index([userId, createdAt])
+}
+
+// ---- the wall
+
+model Post {
+  id           String   @id @default(cuid())
+  authorId     String
+  caption      String?
+  imageKey     String?
+  imageWidth   Int?
+  imageHeight  Int?
+  designId     String?
+  tags         String[]
+  likeCount    Int      @default(0)
+  commentCount Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  author   User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  design   Design?    @relation(fields: [designId], references: [id], onDelete: SetNull)
+  likes    PostLike[]
+  comments Comment[]
+
   @@index([createdAt])
+  @@index([authorId, createdAt])
+  @@index([tags], type: Gin)
 }
 
-enum AvScanStatus {
-  PENDING
-  CLEAN
-  INFECTED
-  ERROR
-  SKIPPED
-}
+model PostLike {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
 
-// pinterest-style boards
-model Collection {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String
-  description String?  @db.Text
-  coverImage  String?
-  isPublic    Boolean  @default(true)
-  ownerId     String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
-  owner       User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  items       CollectionItem[]
-
-  @@unique([ownerId, slug])
-  @@index([ownerId])
-  @@index([isPublic])
-}
-
-model CollectionItem {
-  id            String   @id @default(cuid())
-  collectionId  String
-  tattooId      String?
-  postId        String?
-  note          String?  @db.Text
-  createdAt     DateTime @default(now())
-
-  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-
-  @@index([collectionId])
-  @@index([tattooId])
+  @@id([userId, postId])
   @@index([postId])
 }
 
-// tattoo conventions / events
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([authorId])
+}
+
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
+
+/// what a pasted link says about itself: text only, no remote pictures
+model LinkPreview {
+  url         String   @id
+  title       String?
+  description String?
+  site        String?
+  fetchedAt   DateTime @default(now())
+}
+
+// ---- conventions and guest spots
+
 model Event {
   id          String   @id @default(cuid())
   name        String
   slug        String   @unique
-  description String?  @db.Text
+  description String?
   venue       String?
-  city        String?
-  country     String?
-  latitude    Float?
-  longitude   Float?
-  startsAt    DateTime
-  endsAt      DateTime
-  websiteUrl  String?
-  coverImage  String?
+  city        String
+  country     String
+  startsAt    DateTime @db.Timestamptz(3)
+  endsAt      DateTime @db.Timestamptz(3)
+  timeZone    String
+  website     String?
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 
-  attendees EventAttendance[]
+  guests EventGuest[]
 
-  @@index([slug])
-  @@index([startsAt])
-  @@index([city])
+  @@index([endsAt])
 }
 
-model EventAttendance {
-  id        String              @id @default(cuid())
-  eventId   String
-  userId    String
-  status    EventAttendanceStatus @default(GOING)
-  createdAt DateTime            @default(now())
-
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  @@unique([eventId, userId])
-  @@index([eventId])
-  @@index([userId])
-}
-
-enum EventAttendanceStatus {
+enum Attendance {
   GOING
   INTERESTED
-  NOT_GOING
 }
 
-// web push subscriptions (vapid)
-model PushSubscription {
-  id        String   @id @default(cuid())
-  userId    String
-  endpoint  String   @unique
-  p256dh    String
-  authKey   String
-  userAgent String?
-  createdAt DateTime @default(now())
+model EventGuest {
+  eventId String
+  userId  String
+  answer  Attendance
 
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
   @@index([userId])
 }
 
-// cached og/oembed link previews (rich previews on posts)
-model LinkPreview {
-  id           String   @id @default(cuid())
-  url          String   @unique
-  canonicalUrl String?
-  title        String?
-  description  String?
-  image        String?
-  siteName     String?
-  fetchedAt    DateTime @default(now())
-  expiresAt    DateTime
+// ---- drawing by description
 
-  @@index([expiresAt])
+enum DrawingStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+model Drawing {
+  id        String        @id @default(cuid())
+  userId    String
+  idea      String
+  /// what the tattoo underneath looks like, when this is a cover-up
+  covers    String?
+  style     Style?
+  placement Placement?
+  palette   Palette       @default(BLACK)
+  detail    Detail        @default(MODERATE)
+  status    DrawingStatus @default(PENDING)
+  imageKey  String?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ---- keeping it safe
+
+enum ReportTarget {
+  DESIGN
+  POST
+  COMMENT
+  PERSON
+}
+
+enum ReportStatus {
+  OPEN
+  ACTED
+  DISMISSED
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  target     ReportTarget
+  targetId   String
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  closedAt   DateTime?
+
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([target, targetId])
+}
+
+/// what admins did; survives the admin's own account
+model AuditEntry {
+  id        String   @id @default(cuid())
+  actorId   String
+  actorName String
+  action    String
+  target    String
+  targetId  String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model RateLimit {
+  key      String   @id
+  count    Int
+  resetsAt DateTime @db.Timestamptz(3)
+
+  @@index([resetsAt])
 }

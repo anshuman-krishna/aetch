@@ -1,51 +1,24 @@
-import type { Metadata } from 'next';
-import { headers } from 'next/headers';
-import { Bebas_Neue, Sora } from 'next/font/google';
-import { Providers } from '@/components/layouts/providers';
-import { siteConfig } from '@/config/site';
+import type { Metadata, Viewport } from 'next';
+import { env } from '@/server/env';
 import './globals.css';
 
-const bebasNeue = Bebas_Neue({
-  variable: '--font-heading',
-  subsets: ['latin'],
-  weight: '400',
-});
+// every page carries its own script nonce, so none can be rendered ahead of time
+export const dynamic = 'force-dynamic';
 
-const sora = Sora({
-  variable: '--font-body',
-  subsets: ['latin'],
-});
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(env().APP_URL),
+    title: { default: 'aetch', template: '%s · aetch' },
+    description: 'Try a tattoo on your own arm, print the stencil, book the chair.',
+  };
+}
 
-export const metadata: Metadata = {
-  title: {
-    default: siteConfig.name,
-    template: `%s | ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  metadataBase: new URL(siteConfig.url),
-  openGraph: {
-    title: siteConfig.name,
-    description: siteConfig.description,
-    url: siteConfig.url,
-    siteName: siteConfig.name,
-    type: 'website',
-  },
-};
+export const viewport: Viewport = { colorScheme: 'light dark' };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const nonce = (await headers()).get('x-csp-nonce') ?? undefined;
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${bebasNeue.variable} ${sora.variable} antialiased`}>
-        {/* no-flash theme bootstrap — key matches theme-provider STORAGE_KEY */}
-        <script
-          nonce={nonce}
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('aetch-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`,
-          }}
-        />
-        <Providers nonce={nonce}>{children}</Providers>
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

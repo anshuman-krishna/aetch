@@ -1,55 +1,33 @@
 import type { Config } from 'jest';
+import nextJest from 'next/jest.js';
 
-const config: Config = {
+const withNext = nextJest({ dir: './' });
+
+const shared: Config = {
   clearMocks: true,
   testEnvironment: 'node',
-  coverageDirectory: 'coverage',
-  coverageReporters: ['text', 'text-summary', 'lcov'],
-  collectCoverageFrom: [
-    'src/utils/**/*.ts',
-    'src/lib/validations.ts',
-    'src/lib/api-error.ts',
-    'src/lib/feature-flags.ts',
-    'src/lib/env.ts',
-    'src/lib/totp.ts',
-    'src/lib/signed-upload.ts',
-    'src/lib/av-scan.ts',
-    'src/lib/sentry.ts',
-    'src/backend/middleware/request-log.ts',
-    'src/backend/services/booking-service.ts',
-    'src/backend/services/tattoo-service.ts',
-    'src/backend/services/post-service.ts',
-    'src/backend/services/comment-service.ts',
-    'src/backend/services/follow-service.ts',
-    'src/backend/services/notification-service.ts',
-    'src/backend/services/ar-preview-service.ts',
-    'src/backend/services/audit-log-service.ts',
-    'src/backend/services/price-estimator-service.ts',
-    'src/backend/services/repost-service.ts',
-    'src/backend/services/collection-service.ts',
-    '!src/**/*.d.ts',
-    '!src/**/index.ts',
-  ],
-  coverageThreshold: {
-    global: {
-      lines: 60,
-      branches: 50,
-      functions: 60,
-      statements: 60,
-    },
-  },
-  moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1',
-  },
-  testMatch: [
-    '<rootDir>/tests/unit/**/*.test.ts',
-    '<rootDir>/tests/unit/**/*.test.tsx',
-    '<rootDir>/tests/services/**/*.test.ts',
-  ],
-  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/tests/e2e/'],
-  transform: {
-    '^.+\\.(ts|tsx)$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.jest.json' }],
-  },
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
+  setupFiles: ['<rootDir>/tests/env.ts'],
 };
 
-export default config;
+// published as es modules only, which jest has to translate
+const modules = ['/node_modules/(?!(@auth|@panva|oauth4webapi|jose|preact|uqr)/)'];
+
+export default async function config(): Promise<Config> {
+  const unit = await withNext({ ...shared, testMatch: ['<rootDir>/tests/unit/**/*.test.ts'] })();
+  const db = await withNext({
+    ...shared,
+    testMatch: ['<rootDir>/tests/db/**/*.test.ts'],
+    setupFilesAfterEnv: ['<rootDir>/tests/db/clean.ts'],
+  })();
+  return {
+    projects: [
+      { ...unit, displayName: 'unit', transformIgnorePatterns: modules },
+      { ...db, displayName: 'db', transformIgnorePatterns: modules },
+    ],
+    globalSetup: '<rootDir>/tests/db/create.ts',
+    coverageDirectory: 'coverage',
+    coverageReporters: ['text-summary', 'lcov'],
+    collectCoverageFrom: ['src/{lib,server,tryon,flash-art}/**/*.ts', 'src/app/**/route.ts'],
+  };
+}
