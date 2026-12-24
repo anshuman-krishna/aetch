@@ -38,13 +38,13 @@ export function Plate({ design, pinned, signedIn, first }: Props) {
             className={clsx(
               'object-contain mix-blend-multiply',
               kind === 'FLASH' &&
-                'transition-opacity duration-200 group-focus-within:opacity-0 group-hover:opacity-0',
+                'transition-opacity duration-200 group-focus-within:opacity-0 group-hover:opacity-0 stencils:opacity-0',
             )}
           />
           {kind === 'FLASH' && (
             <span
               aria-hidden="true"
-              className="absolute inset-0 bg-contain bg-center bg-no-repeat opacity-0 transition-opacity duration-200 group-focus-within:bg-(image:--stencil) group-focus-within:opacity-100 group-hover:bg-(image:--stencil) group-hover:opacity-100"
+              className="absolute inset-0 bg-contain bg-center bg-no-repeat opacity-0 transition-opacity duration-200 group-focus-within:bg-(image:--stencil) group-focus-within:opacity-100 group-hover:bg-(image:--stencil) group-hover:opacity-100 stencils:bg-(image:--stencil) stencils:opacity-100"
               style={{ '--stencil': `url(${picture}/stencil)` } as React.CSSProperties}
             />
           )}

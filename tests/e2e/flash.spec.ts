@@ -2,7 +2,6 @@ import sharp from 'sharp';
 import { expect, test } from './world';
 
 test('finding a drawing', async ({ page }) => {
-  await page.goto('/');
   await page.goto('/flash');
   await expect(page.getByText('35 on the wall')).toBeVisible();
 
@@ -20,6 +19,21 @@ test('finding a drawing', async ({ page }) => {
 
   await page.getByText('Stencil', { exact: true }).click();
   await expect(page.getByRole('img', { name: 'Big red rose, line work only' })).toBeVisible();
+});
+
+test('stencils can be seen without a mouse', async ({ page }) => {
+  await page.goto('/flash');
+  const [rose, koi] = ['Big red rose', 'Koi, going up'].map((title) => page.getByAltText(title));
+  await page.getByRole('link', { name: 'Big red rose' }).focus();
+  await expect(rose).toHaveCSS('opacity', '0');
+  await expect(koi).toHaveCSS('opacity', '1');
+
+  const traced = page.waitForResponse((res) => res.url().endsWith('/stencil') && res.ok());
+  await page.getByLabel('Show the stencils').press('Space');
+  await expect(koi).toHaveCSS('opacity', '0');
+  await traced;
+  await page.getByLabel('Show the stencils').press('Space');
+  await expect(koi).toHaveCSS('opacity', '1');
 });
 
 test('the wall goes on over several sheets', async ({ page }) => {

@@ -33,7 +33,15 @@ export default async function Flash({
   return (
     <Page
       title="Flash"
-      note={`${total} ${kind === 'work' ? 'finished' : 'on the wall'}. Point at one to see its stencil.`}
+      note={`${total} ${kind === 'work' ? 'finished' : 'on the wall'}.`}
+      actions={
+        kind === 'flash' && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 hover:text-violet">
+            <input type="checkbox" name="stencils" className="size-5 accent-violet" />
+            Show the stencils
+          </label>
+        )
+      }
     >
       <Filters now={{ kind, style, placement, palette, sort, q }} sorts={sorts} />
       {designs.length ? (

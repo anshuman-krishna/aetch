@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* somebody ticked "show the stencils" on this page */
+@custom-variant stencils (main:has([name='stencils']:checked) &);
+
 @theme inline {
   --color-wall: var(--wall);
   --color-paper: var(--paper);

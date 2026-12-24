@@ -1,4 +1,4 @@
-import { expect, letterTo, test } from './world';
+import { expect, letterTo, sql, test } from './world';
 
 test('a new person gets in by mail, and the link works once', async ({ page }, { project }) => {
   const address = `new-${project.name}@example.test`;
@@ -28,8 +28,12 @@ test('a new person gets in by mail, and the link works once', async ({ page }, {
 
 test('the password-free sign-in is not part of a production build', async ({ request }) => {
   expect((await request.get('/sign-in/dev')).status()).toBe(404);
+  // somebody who exists, so nothing but the missing route is in the way
+  const [{ id: userId }] = await sql<{ id: string }>(
+    `SELECT "id" FROM "User" WHERE "username" = 'noor'`,
+  );
   const answer = await request.post('/api/dev/sign-in', {
-    data: { userId: 'c'.padEnd(25, '0') },
+    data: { userId },
     headers: { 'sec-fetch-site': 'same-origin' },
   });
   expect(answer.status()).toBe(404);

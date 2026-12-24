@@ -7,8 +7,9 @@ export const port = Number(process.env.PORT ?? 3000);
 export const smtpPort = port + 1;
 export const databaseUrl =
   process.env.E2E_DATABASE_URL ?? 'postgresql://aetch:aetch@localhost:5433/aetch_e2e';
-export const files = 'test-results/e2e/files';
-export const mailbox = 'test-results/e2e/mail';
+// not in test-results: playwright empties that, also while a server started by hand is using it
+export const files = '.data/e2e/files';
+export const mailbox = '.data/e2e/mail';
 
 export async function sql<T extends object>(query: string, values: unknown[] = []): Promise<T[]> {
   const client = new Client(databaseUrl);
