@@ -7,6 +7,9 @@ const config: NextConfig = {
   // so the password-free sign-in cannot be reached there, whatever the environment says
   pageExtensions: dev ? ['dev.ts', 'dev.tsx', 'ts', 'tsx'] : ['ts', 'tsx'],
   poweredByHeader: false,
+  // `next dev` would write a file of its own into the repo
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: { loader: 'custom', loaderFile: './src/lib/image-loader.ts' },
   // the per-page content policy is set in src/proxy.ts
   async headers() {
