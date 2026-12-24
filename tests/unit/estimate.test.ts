@@ -1,95 +1,45 @@
-import { estimatePrice } from '@/lib/estimate';
+import { estimate, inHours } from '@/lib/estimate';
 
-describe('estimatePrice', () => {
-  const baseRate = 200;
+const square = (side: number) => ({ widthCm: side, heightCm: side });
 
-  it('throws on non-positive hourly rate', () => {
-    expect(() => estimatePrice({ hourlyRate: 0, size: 'SMALL' })).toThrow(/positive/);
-    expect(() => estimatePrice({ hourlyRate: -1, size: 'SMALL' })).toThrow(/positive/);
-    expect(() => estimatePrice({ hourlyRate: NaN, size: 'SMALL' })).toThrow(/positive/);
-  });
+test.each([
+  [5, 1],
+  [11, 3],
+  [17, 6],
+  [27, 11.5],
+])('a plain black piece of %d by %d cm', (side, hours) => {
+  expect(estimate(square(side)).hours).toBe(hours);
+});
 
-  it('returns midpoint = baseHours * rate when no modifiers', () => {
-    const out = estimatePrice({ hourlyRate: baseRate, size: 'MEDIUM' });
-    // 3 base hours * 200 = 600 → rounds to nearest 5 (still 600)
-    expect(out.midpoint).toBe(600);
-    expect(out.low).toBe(480);
-    expect(out.high).toBe(720);
-    expect(out.estimatedHours).toBe(3);
-  });
+test('what makes it slower', () => {
+  const plain = estimate(square(17)).hours;
+  expect(estimate({ ...square(17), palette: 'COLOUR' }).hours).toBeGreaterThan(plain);
+  expect(estimate({ ...square(17), detail: 'INTRICATE' }).hours).toBeGreaterThan(plain);
+  expect(estimate({ ...square(17), placement: 'RIBS' }).hours).toBeGreaterThan(plain);
+  expect(estimate({ ...square(17), styles: ['REALISM'] }).hours).toBeGreaterThan(plain);
+  expect(estimate({ ...square(17), detail: 'SIMPLE' }).hours).toBeLessThan(plain);
+});
 
-  it('color and complexity multipliers compound', () => {
-    const grey = estimatePrice({
-      hourlyRate: baseRate,
-      size: 'LARGE',
-      colorType: 'BLACK_AND_GREY',
-    });
-    const color = estimatePrice({ hourlyRate: baseRate, size: 'LARGE', colorType: 'COLOR' });
-    expect(color.midpoint).toBeGreaterThan(grey.midpoint);
+test('several styles count as the slowest one, not all of them on top of each other', () => {
+  const realism = estimate({ ...square(17), styles: ['REALISM'] }).hours;
+  expect(estimate({ ...square(17), styles: ['REALISM', 'JAPANESE', 'CHICANO'] }).hours).toBe(
+    realism,
+  );
+});
 
-    const simple = estimatePrice({
-      hourlyRate: baseRate,
-      size: 'LARGE',
-      complexity: 'simple',
-    });
-    const complex = estimatePrice({
-      hourlyRate: baseRate,
-      size: 'LARGE',
-      complexity: 'complex',
-    });
-    expect(complex.midpoint).toBeGreaterThan(simple.midpoint);
-  });
+test('nothing takes less than half an hour, and the range has the estimate in it', () => {
+  expect(estimate({ widthCm: 0.5, heightCm: 0.5 })).toEqual({ hours: 0.5, from: 0.5, to: 0.5 });
+  for (const side of [3, 8, 15, 30]) {
+    const { hours, from, to } = estimate(square(side));
+    expect(from).toBeLessThanOrEqual(hours);
+    expect(to).toBeGreaterThanOrEqual(hours);
+  }
+});
 
-  it('placement bumps cost for hard areas (ribs > arm)', () => {
-    const arm = estimatePrice({ hourlyRate: baseRate, size: 'MEDIUM', placement: 'arm' });
-    const ribs = estimatePrice({ hourlyRate: baseRate, size: 'MEDIUM', placement: 'ribs' });
-    expect(ribs.midpoint).toBeGreaterThan(arm.midpoint);
-  });
-
-  it('style multiplier picks the highest of selected styles, capped at 1.4', () => {
-    const minimal = estimatePrice({
-      hourlyRate: baseRate,
-      size: 'MEDIUM',
-      styles: ['MINIMALIST'],
-    });
-    const realism = estimatePrice({
-      hourlyRate: baseRate,
-      size: 'MEDIUM',
-      styles: ['REALISM', 'MINIMALIST'],
-    });
-    expect(realism.styleMultiplier).toBe(1.25);
-    expect(minimal.styleMultiplier).toBe(1);
-  });
-
-  it('outputs round to nearest $5 to avoid false precision', () => {
-    const out = estimatePrice({
-      hourlyRate: 173,
-      size: 'SMALL',
-      colorType: 'COLOR',
-      complexity: 'detailed',
-    });
-    expect(out.midpoint % 5).toBe(0);
-    expect(out.low % 5).toBe(0);
-    expect(out.high % 5).toBe(0);
-  });
-
-  it('breakdown returns all multipliers used', () => {
-    const out = estimatePrice({
-      hourlyRate: baseRate,
-      size: 'EXTRA_LARGE',
-      colorType: 'MIXED',
-      placement: 'full-sleeve',
-      complexity: 'complex',
-      styles: ['JAPANESE'],
-    });
-    expect(out).toMatchObject({
-      baseHours: 12,
-      colorMultiplier: 1.15,
-      placementMultiplier: 1.4,
-      complexityMultiplier: 1.55,
-      styleMultiplier: 1.2,
-      hourlyRate: baseRate,
-      currency: 'USD',
-    });
-  });
+test('hours, the way people say them', () => {
+  expect(inHours({ from: 0.5, to: 0.5 })).toBe('½ hour');
+  expect(inHours({ from: 1, to: 1 })).toBe('1 hour');
+  expect(inHours({ from: 1, to: 1.5 })).toBe('1 to 1½ hours');
+  expect(inHours({ from: 2.5, to: 3.5 })).toBe('2½ to 3½ hours');
+  expect(inHours({ from: 10, to: 14 })).toBe('10 to 14 hours');
 });

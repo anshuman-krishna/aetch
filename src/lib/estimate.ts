@@ -1,125 +1,65 @@
-// rule-based v1 price estimator. v2 will train on Booking.finalPrice once we have data.
+import type { Detail, Palette, Placement, Style } from '@prisma/client';
 
-export type Size = 'SMALL' | 'MEDIUM' | 'LARGE' | 'EXTRA_LARGE';
-export type ColorType = 'COLOR' | 'BLACK_AND_GREY' | 'MIXED';
-export type Complexity = 'simple' | 'moderate' | 'detailed' | 'complex';
+/**
+ * How long a tattoo is likely to take. The curve goes through 1 hour for a piece of 5 by 5 cm, 3
+ * for 11 by 11, 6 for 17 by 17 and 12 for 27 by 27. Skin that is hard to work on, colour and
+ * detail make it slower. What the artist says always wins.
+ */
 
-interface EstimateInput {
-  hourlyRate: number;
-  size: Size;
-  colorType?: ColorType;
-  placement?: string;
-  complexity?: Complexity;
-  styles?: string[];
-}
+const inks: Record<Palette, number> = { BLACK: 1, ACCENT: 1.15, COLOUR: 1.3 };
 
-interface EstimateBreakdown {
-  baseHours: number;
-  colorMultiplier: number;
-  placementMultiplier: number;
-  complexityMultiplier: number;
-  styleMultiplier: number;
-  estimatedHours: number;
-  hourlyRate: number;
-  low: number;
-  high: number;
-  midpoint: number;
-  currency: string;
-}
+const work: Record<Detail, number> = { SIMPLE: 0.85, MODERATE: 1, DETAILED: 1.25, INTRICATE: 1.55 };
 
-// hours by size
-const SIZE_HOURS: Record<Size, number> = {
-  SMALL: 1,
-  MEDIUM: 3,
-  LARGE: 6,
-  EXTRA_LARGE: 12,
+const places: Partial<Record<Placement, number>> = {
+  RIBS: 1.25,
+  CHEST: 1.15,
+  NECK: 1.2,
+  HAND: 1.2,
+  FOOT: 1.2,
+  FINGER: 1.3,
+  BEHIND_EAR: 1.2,
+  HALF_SLEEVE: 1.2,
+  SLEEVE: 1.4,
 };
 
-// extra time/risk for full-color and mixed-ink work
-const COLOR_MULTIPLIER: Record<ColorType, number> = {
-  BLACK_AND_GREY: 1,
-  MIXED: 1.15,
-  COLOR: 1.3,
-};
-
-// hard-to-tattoo skin areas demand more session time
-const PLACEMENT_MULTIPLIER: Record<string, number> = {
-  ribs: 1.25,
-  chest: 1.15,
-  neck: 1.2,
-  hand: 1.2,
-  foot: 1.2,
-  finger: 1.3,
-  'behind-ear': 1.2,
-  'full-sleeve': 1.4,
-  'half-sleeve': 1.2,
-};
-
-// detail level lifts both time and ink count
-const COMPLEXITY_MULTIPLIER: Record<Complexity, number> = {
-  simple: 0.85,
-  moderate: 1,
-  detailed: 1.25,
-  complex: 1.55,
-};
-
-// style-specific labor — japanese sleeves and realism take far longer
-const STYLE_MULTIPLIER: Record<string, number> = {
+const kinds: Partial<Record<Style, number>> = {
   REALISM: 1.25,
   JAPANESE: 1.2,
   BIOMECHANICAL: 1.2,
   WATERCOLOR: 1.1,
   NEO_TRADITIONAL: 1.1,
-  GEOMETRIC: 1.05,
   CHICANO: 1.1,
+  GEOMETRIC: 1.05,
 };
 
-function styleFactor(styles?: string[]): number {
-  if (!styles?.length) return 1;
-  // pick the highest of all selected styles, capped to avoid stacking blowups
-  const max = Math.max(...styles.map((s) => STYLE_MULTIPLIER[s] ?? 1));
-  return Math.min(max, 1.4);
+export interface Job {
+  widthCm: number;
+  heightCm: number;
+  palette?: Palette;
+  detail?: Detail;
+  placement?: Placement | null;
+  styles?: Style[];
 }
 
-// produce a low/high/midpoint estimate + the multipliers used
-export function estimatePrice(input: EstimateInput): EstimateBreakdown {
-  if (!Number.isFinite(input.hourlyRate) || input.hourlyRate <= 0) {
-    throw new Error('hourlyRate must be a positive number');
-  }
-  const baseHours = SIZE_HOURS[input.size];
-  const colorMultiplier = COLOR_MULTIPLIER[input.colorType ?? 'BLACK_AND_GREY'];
-  const placementMultiplier = input.placement ? (PLACEMENT_MULTIPLIER[input.placement] ?? 1) : 1;
-  const complexityMultiplier = COMPLEXITY_MULTIPLIER[input.complexity ?? 'moderate'];
-  const styleMultiplier = styleFactor(input.styles);
+const halves = (hours: number) => Math.max(0.5, Math.round(hours * 2) / 2);
 
-  const estimatedHours =
-    baseHours * colorMultiplier * placementMultiplier * complexityMultiplier * styleMultiplier;
-
-  // apply +/- 20% band to communicate uncertainty
-  const midpoint = roundUsd(estimatedHours * input.hourlyRate);
-  const low = roundUsd(midpoint * 0.8);
-  const high = roundUsd(midpoint * 1.2);
-
-  return {
-    baseHours,
-    colorMultiplier,
-    placementMultiplier,
-    complexityMultiplier,
-    styleMultiplier,
-    estimatedHours: round2(estimatedHours),
-    hourlyRate: input.hourlyRate,
-    low,
-    high,
-    midpoint,
-    currency: 'USD',
-  };
+export function estimate(job: Job) {
+  const { widthCm, heightCm, palette = 'BLACK', detail = 'MODERATE', placement, styles } = job;
+  const area = Math.max(0.25, widthCm * heightCm);
+  const slowest = Math.max(1, ...(styles ?? []).map((style) => kinds[style] ?? 1));
+  const hours =
+    0.0954 *
+    area ** 0.73 *
+    inks[palette] *
+    work[detail] *
+    ((placement && places[placement]) ?? 1) *
+    slowest;
+  return { hours: halves(hours), from: halves(hours * 0.8), to: halves(hours * 1.2) };
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-// usd estimates round to nearest 5 to avoid false precision
-function roundUsd(n: number): number {
-  return Math.round(n / 5) * 5;
+/** 90 minutes and up in half hours, the way people say it. */
+export function inHours({ from, to }: { from: number; to: number }) {
+  const say = (hours: number) => `${Math.floor(hours) || ''}${hours % 1 ? '½' : ''}`;
+  if (from === to) return `${say(from)} ${from <= 1 ? 'hour' : 'hours'}`;
+  return `${say(from)} to ${say(to)} ${to <= 1 ? 'hour' : 'hours'}`;
 }

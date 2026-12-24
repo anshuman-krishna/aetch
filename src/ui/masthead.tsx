@@ -7,12 +7,16 @@ import { NavLink } from './nav-link';
 import { Popover } from './popover';
 import { ThemeSwitch, type Theme } from './theme-switch';
 
-const places = [['/flash', 'Flash']];
+const places = [
+  ['/flash', 'Flash'],
+  ['/try-on', 'Try on'],
+];
 
 export async function Masthead() {
   const me = await viewer();
   const own = [
     ['/pinned', 'Pinned'],
+    ['/try-on/kept', 'Tried on'],
     me?.artist ? ['/studio/flash', 'Your flash'] : ['/welcome/artist', 'Open an artist page'],
     ['/settings', 'Settings'],
   ];
@@ -26,7 +30,7 @@ export async function Masthead() {
       >
         Skip to the page
       </a>
-      <div className="flex items-center gap-6 px-4 py-3 sm:px-1">
+      <div className="flex items-center gap-6 px-4 py-3 sm:px-6 min-[90rem]:px-1">
         <Link href="/" className="gothic text-4xl hover:text-violet">
           Aetch
         </Link>
@@ -39,7 +43,7 @@ export async function Masthead() {
             <NavLink
               key={href}
               href={href}
-              className="caps flex-1 py-4 text-center md:py-2 md:text-[0.95rem]"
+              className="caps flex-1 py-4 text-center whitespace-nowrap md:py-2 md:text-[0.95rem]"
             >
               {label}
             </NavLink>

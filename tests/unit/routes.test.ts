@@ -56,6 +56,8 @@ test('who may call what', async () => {
       "POST /api/sign-in/google: anyone",
       "POST /api/sign-in: anyone",
       "POST /api/sign-out: session",
+      "DELETE /api/try-ons/[id]: member",
+      "POST /api/try-ons: member",
       "GET /art/[name]: anyone",
       "GET /files/[kind]/[id]/[size]: anyone",
     ]

@@ -10,6 +10,7 @@ import { alike, countVisit, isTaken, onTheWall, pinnedBy, plateFields } from '@/
 import { clientAddress } from '@/server/limits';
 import { viewer } from '@/server/viewer';
 import { ButtonLink } from '@/ui/button';
+import { Icon } from '@/ui/icons';
 import { Page } from '@/ui/page';
 import { PinButton } from '@/ui/pin-button';
 import { PlateWall } from '@/ui/plate';
@@ -113,6 +114,17 @@ export default async function Design({ params }: Props) {
         <PlateView design={design} taken={taken} />
         <div className="grid content-start gap-6 p-4 max-lg:border-t max-lg:border-ink sm:p-6 lg:border-l lg:border-ink">
           <div className="grid gap-2">
+            {kind === 'FLASH' && (
+              <>
+                <ButtonLink href={`/try-on?design=${design.slug}`} look="solid">
+                  Try it on
+                </ButtonLink>
+                <ButtonLink href={`/try-on?design=${design.slug}&stencil`}>
+                  <Icon name="print" />
+                  Print the stencil
+                </ButtonLink>
+              </>
+            )}
             <div className="flex flex-wrap gap-2">
               <PinButton
                 wide

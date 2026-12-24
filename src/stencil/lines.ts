@@ -139,7 +139,8 @@ export function lineWork(pixels: Pixels, { level = 0.5, pen, widest, specks = 0 
   const on = new Uint8Array(size);
   for (let i = 0; i < size; i++) {
     if (dark[i]) on[i] = toMiddle[i] > widest / 2 || intoDark[i] <= pen ? 1 : 0;
-    else on[i] = inked[i] && intoInk[i] <= pen / 2 ? 1 : 0;
+    // where a colour ends gets a thinner line than one that was drawn, but one that prints
+    else on[i] = inked[i] && intoInk[i] <= Math.max(1.6, pen / 2) ? 1 : 0;
   }
 
   const mask = { width, height, on };

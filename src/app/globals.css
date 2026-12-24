@@ -65,6 +65,12 @@
   h3 {
     text-wrap: balance;
   }
+  /* on a phone the try-on keeps the picture on top; whatever gets focus has to come out below it */
+  @media (width < 64rem) {
+    html:has([data-stage]) {
+      scroll-padding-block: 52vh 4rem;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

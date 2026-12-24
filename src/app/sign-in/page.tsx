@@ -7,6 +7,7 @@ import { session } from '@/server/viewer';
 import { Field } from '@/ui/field';
 import { Page } from '@/ui/page';
 import { SendForm } from '@/ui/send-form';
+import { CarryOn } from './carry-on';
 import { GoogleButton } from './google-button';
 
 export const metadata: Metadata = { title: 'Sign in' };
@@ -38,6 +39,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<S
         )}
         {sent ? (
           <div role="status" className="max-w-prose">
+            <CarryOn />
             <h2 className="text-xl font-semibold">Look in your mail</h2>
             <p className="mt-1">
               If the address is right, a link is on its way. It works once, for fifteen minutes.
