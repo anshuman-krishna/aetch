@@ -1,0 +1,20 @@
+# postgres for developing and testing. on 5433, so it never meets one you already run
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: aetch
+      POSTGRES_PASSWORD: aetch
+      POSTGRES_DB: aetch
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U aetch
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db:

@@ -1,0 +1,35 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, hasNoOverflow, test } from './world';
+
+/** Every page once, by day and by night, for whoever it is meant for. */
+const pages: [path: string, as?: string][] = [
+  ['/'],
+  ['/sign-in'],
+  ['/flash'],
+  ['/flash?kind=work'],
+  ['/flash/emperor-moth'],
+  ['/no-such-page'],
+  ['/pinned', 'noor'],
+  ['/settings', 'noor'],
+  ['/settings/two-factor', 'noor'],
+  ['/welcome/artist', 'noor'],
+  ['/studio/flash', 'tomas'],
+  ['/studio/flash/new', 'tomas'],
+];
+
+for (const colorScheme of ['light', 'dark'] as const)
+  for (const [path, as] of pages)
+    test(`${path} reads well by ${colorScheme === 'light' ? 'day' : 'night'}`, async ({
+      page,
+      be,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      if (as) await be(as);
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await hasNoOverflow(page);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(
+        violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html.slice(0, 160))]),
+      ).toEqual([]);
+    });
