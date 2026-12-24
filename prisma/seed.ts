@@ -1,0 +1,178 @@
+import { parseArgs } from 'node:util';
+import sharp from 'sharp';
+import { drawings } from '../src/flash-art';
+import { random, toSvg } from '../src/flash-art/kit';
+import { slugify } from '../src/lib/slug';
+import { db } from '../src/server/db';
+import { keepPicture } from '../src/server/pictures';
+import { designs } from './seed/designs';
+import { artists, clients, shops } from './seed/people';
+
+const DAY = 86_400_000;
+// the same world every time, counted back from today
+const next = random(1897);
+const now = Date.now();
+const ago = (days: number) => new Date(now - days * DAY);
+const some = <T>(list: readonly T[], share: number) => list.filter(() => next() < share);
+
+const idOf = new Map<string, string>();
+const mailOf = (username: string) => `${username}@aetch.test`;
+
+async function people() {
+  for (const { isAdmin, ...client } of clients as ((typeof clients)[number] & {
+    isAdmin?: boolean;
+  })[]) {
+    const { id } = await db.user.create({
+      data: {
+        ...client,
+        isAdmin,
+        email: mailOf(client.username),
+        emailVerified: ago(90),
+        createdAt: ago(120 - idOf.size * 7),
+        // admins need a second step. the secret is not a real one, so this account can only be
+        // used through the development sign-in
+        ...(isAdmin && { totpEnabledAt: ago(90), totpSecret: 'seeded' }),
+      },
+    });
+    idOf.set(client.username, id);
+  }
+  for (const { username, ...artist } of artists) {
+    const { id } = await db.user.create({
+      data: {
+        username,
+        name: artist.name,
+        email: mailOf(username),
+        emailVerified: ago(200),
+        createdAt: ago(200 - idOf.size * 5),
+        artist: { create: { ...artist, slug: slugify(artist.name), createdAt: ago(200) } },
+      },
+      include: { artist: true },
+    });
+    idOf.set(username, id);
+  }
+}
+
+const artistId = async (username: string) =>
+  (await db.artist.findUniqueOrThrow({ where: { userId: idOf.get(username) } })).id;
+
+async function studios() {
+  for (const { owner, team, ...shop } of shops)
+    await db.shop.create({
+      data: {
+        ...shop,
+        slug: slugify(shop.name),
+        ownerId: idOf.get(owner)!,
+        members: {
+          create: await Promise.all(
+            team.map(async ([username, role, accepted]) => ({
+              artistId: await artistId(username),
+              role,
+              acceptedAt: accepted === false ? null : ago(100),
+            })),
+          ),
+        },
+      },
+    });
+}
+
+/** Hangs one drawing of every artist after another, so the newest row is not all by one person. */
+async function wall() {
+  const longest = Math.max(...Object.values(designs).map((list) => list.length));
+  const inTurn = Array.from({ length: longest }, (_, i) =>
+    Object.entries(designs).flatMap(([username, list]) =>
+      list[i] ? [{ username, ...list[i] }] : [],
+    ),
+  ).flat();
+
+  for (const [i, { username, drawing, ...design }] of inTurn.entries()) {
+    const png = await sharp(Buffer.from(toSvg(drawings[drawing](), '#ffffff')))
+      .resize({ width: 1600, height: 1600, fit: 'inside' })
+      .png()
+      .toBuffer();
+    const { key, width, height } = await keepPicture('designs', png);
+    await db.design.create({
+      data: {
+        ...design,
+        slug: slugify(design.title),
+        imageKey: key,
+        width,
+        height,
+        artistId: await artistId(username),
+        createdAt: ago((inTurn.length - i) * 2.6),
+      },
+    });
+    if ((i + 1) % 5 === 0) console.log(`  hung ${i + 1} of ${inTurn.length} drawings`);
+  }
+}
+
+async function interest() {
+  const hung = await db.design.findMany({ include: { artist: true } });
+  for (const design of hung) {
+    const liked = 0.15 + next() * 0.6;
+    const fans = some([...idOf], liked).filter(([, id]) => id !== design.artist.userId);
+    await db.pin.createMany({
+      data: fans.map(([, userId]) => ({
+        userId,
+        designId: design.id,
+        createdAt: ago(next() * 40),
+      })),
+    });
+    await db.design.update({ where: { id: design.id }, data: { pinCount: fans.length } });
+    await db.designDay.createMany({
+      data: Array.from({ length: 30 }, (_, back) => {
+        const views = Math.floor(next() * 26 * liked * (1.4 - back / 40));
+        return {
+          designId: design.id,
+          day: ago(back),
+          views,
+          tryOns: Math.floor(views * next() * 0.4),
+        };
+      }),
+    });
+  }
+  const pick = (titles: string[]) => ({
+    create: hung.filter(({ title }) => titles.includes(title)).map(({ id }) => ({ designId: id })),
+  });
+  await db.sheet.create({
+    data: {
+      ownerId: idOf.get('noor')!,
+      title: 'Left arm, someday',
+      slug: 'left-arm-someday',
+      note: 'Small ones first. Nothing below the wrist yet.',
+      isPublic: true,
+      items: pick([
+        "The neighbour's bee",
+        'Olive branch',
+        'Moon and olive',
+        'Ringed planet',
+        'Drifting',
+      ]),
+    },
+  });
+}
+
+async function seed() {
+  const { values } = parseArgs({ options: { force: { type: 'boolean' } }, strict: false });
+  if (process.env.NODE_ENV === 'production' && !values.force)
+    throw new Error('this fills the database with made-up people. add --force if you mean it');
+  if (await db.user.count()) {
+    console.log(
+      'there are people in this database already, leaving it alone. `npm run db:reset` starts over',
+    );
+    return;
+  }
+  await people();
+  await studios();
+  await wall();
+  await interest();
+  console.log(
+    `  ${idOf.size} people, ${shops.length} shops. sign in as any of them at /sign-in/dev`,
+  );
+}
+
+seed()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(() => db.$disconnect());
