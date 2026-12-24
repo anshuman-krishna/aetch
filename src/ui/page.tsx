@@ -20,10 +20,10 @@ export function Page({ title, note, actions, narrow, children }: Props) {
         narrow ? 'max-w-3xl' : 'max-w-[86rem]',
       )}
     >
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-ink px-4 pt-5 pb-4 sm:px-6">
+      <header className="flex flex-wrap items-end gap-x-8 gap-y-3 border-b border-ink px-4 pt-5 pb-4 sm:px-6">
         <h1 className="gothic text-5xl sm:text-6xl">{title}</h1>
-        {note && <p className="max-w-prose flex-1 basis-60 text-soft">{note}</p>}
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {note && <p className="max-w-prose min-w-60 text-soft">{note}</p>}
+        {actions && <div className="ml-auto flex flex-wrap gap-2">{actions}</div>}
       </header>
       {children}
     </main>

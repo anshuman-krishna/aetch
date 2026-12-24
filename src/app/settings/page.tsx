@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { db } from '@/server/db';
 import { requireViewer } from '@/server/viewer';
+import { Avatar } from '@/ui/avatar';
 import { Field } from '@/ui/field';
 import { Page } from '@/ui/page';
+import { PictureInput } from '@/ui/picture-input';
 import { SendForm } from '@/ui/send-form';
 import { StylePicker } from '@/ui/style-picker';
 
@@ -68,6 +70,39 @@ export default async function Settings() {
           </Field>
           <StylePicker name="taste" legend="Styles you like" picked={user.taste} />
         </SendForm>
+      </section>
+      <section aria-labelledby="picture" className="border-b border-ink p-4 sm:p-6">
+        <h2 id="picture" className="mb-4 text-xl font-semibold">
+          Your picture
+        </h2>
+        <div className="flex flex-wrap items-end gap-6">
+          {me.image && (
+            <>
+              <Avatar name={me.name ?? ''} image={me.image} className="size-32" />
+              <SendForm
+                to="/api/me/picture"
+                method="DELETE"
+                submit="Remove"
+                look="line"
+                done="gone"
+              />
+            </>
+          )}
+          <SendForm
+            to="/api/me/picture"
+            method="PUT"
+            files
+            clear
+            submit={me.image ? 'Use this instead' : 'Use this'}
+            className="flex flex-wrap items-end gap-4"
+          >
+            <PictureInput
+              square
+              label={me.image ? 'Another one' : 'A square works best'}
+              required
+            />
+          </SendForm>
+        </div>
       </section>
       <section aria-labelledby="safety" className="grid gap-5 p-4 sm:p-6">
         <h2 id="safety" className="text-xl font-semibold">

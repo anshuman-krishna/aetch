@@ -7,10 +7,15 @@ import { NavLink } from './nav-link';
 import { Popover } from './popover';
 import { ThemeSwitch, type Theme } from './theme-switch';
 
-const places: [href: string, label: string][] = [];
+const places = [['/flash', 'Flash']];
 
 export async function Masthead() {
   const me = await viewer();
+  const own = [
+    ['/pinned', 'Pinned'],
+    me?.artist ? ['/studio/flash', 'Your flash'] : ['/welcome/artist', 'Open an artist page'],
+    ['/settings', 'Settings'],
+  ];
   const theme = ((await cookies()).get('theme')?.value ?? 'system') as Theme;
 
   return (
@@ -25,9 +30,17 @@ export async function Masthead() {
         <Link href="/" className="gothic text-4xl hover:text-violet">
           Aetch
         </Link>
-        <nav aria-label="Main" className="hidden gap-6 md:flex">
+        {/* along the bottom on a phone, where the thumb is */}
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-10 flex border-t border-ink bg-paper pb-[env(safe-area-inset-bottom)] md:static md:gap-6 md:border-0 md:bg-transparent md:p-0"
+        >
           {places.map(([href, label]) => (
-            <NavLink key={href} href={href} className="caps py-2 text-[0.95rem]">
+            <NavLink
+              key={href}
+              href={href}
+              className="caps flex-1 py-4 text-center md:py-2 md:text-[0.95rem]"
+            >
               {label}
             </NavLink>
           ))}
@@ -35,17 +48,23 @@ export async function Masthead() {
         <div className="ml-auto flex items-center gap-1.5">
           {me ? (
             <Popover
-              label={`Your account, ${me.username}`}
-              button={<Avatar name={me.name ?? me.username!} image={me.image} />}
+              button={
+                <>
+                  <span className="sr-only">Your account, {me.username}</span>
+                  <Avatar name={me.name ?? me.username!} image={me.image} />
+                </>
+              }
             >
               <p className="border-b border-hair px-4 py-3">
                 <span className="block font-semibold">{me.name}</span>
                 <span className="text-sm text-soft">@{me.username}</span>
               </p>
-              <nav aria-label="Account" className="grid border-b border-hair">
-                <NavLink href="/settings" className="px-4 py-2.5">
-                  Settings
-                </NavLink>
+              <nav aria-label="Account" className="grid border-b border-hair py-1">
+                {own.map(([href, label]) => (
+                  <NavLink key={href} href={href} className="px-4 py-2">
+                    {label}
+                  </NavLink>
+                ))}
               </nav>
               <div className="border-b border-hair p-4">
                 <ThemeSwitch now={theme} />

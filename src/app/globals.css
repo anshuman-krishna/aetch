@@ -101,6 +101,7 @@
 
 @utility field {
   width: 100%;
+  min-height: 2.75rem;
   border: 1px solid var(--soft);
   background: var(--paper);
   padding: 0.55rem 0.7rem;

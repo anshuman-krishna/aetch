@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 interface Props {
-  label: string;
+  /** what the button shows; it also has to say what the button is */
   button: ReactNode;
   buttonClass?: string;
   panelClass?: string;
@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** A disclosure that closes on escape, on a click elsewhere, and when the page changes. */
-export function Popover({ label, button, buttonClass, panelClass, children }: Props) {
+export function Popover({ button, buttonClass, panelClass, children }: Props) {
   const ref = useRef<HTMLDetailsElement>(null);
   const path = usePathname();
 
@@ -40,10 +40,7 @@ export function Popover({ label, button, buttonClass, panelClass, children }: Pr
 
   return (
     <details ref={ref} className="relative">
-      <summary
-        aria-label={label}
-        className={`list-none [&::-webkit-details-marker]:hidden ${buttonClass ?? ''}`}
-      >
+      <summary className={`list-none [&::-webkit-details-marker]:hidden ${buttonClass ?? ''}`}>
         {button}
       </summary>
       <div

@@ -19,7 +19,7 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export const viewport: Viewport = { colorScheme: 'light dark' };
+export const viewport: Viewport = { colorScheme: 'light dark', viewportFit: 'cover' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = (await cookies()).get('theme')?.value;
@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-theme={theme === 'light' || theme === 'dark' ? theme : undefined}
       className={`${archivo.variable} ${grenze.variable}`}
     >
-      <body>
+      <body className="max-md:pb-[calc(3rem+env(safe-area-inset-bottom))]">
         <Masthead />
         {children}
       </body>
