@@ -7,10 +7,7 @@ import {
   Hero,
   LandingFooter,
   LandingNav,
-  PressStrip,
-  StatCounters,
   StyleMarquee,
-  Testimonials,
   Waitlist,
 } from '@/components/features/landing';
 import { BackToTop } from '@/components/ui/back-to-top';
@@ -27,12 +24,9 @@ export default function LandingPage() {
       <main>
         <Hero />
         <StyleMarquee />
-        <PressStrip />
         <FeatureGrid />
         <FeaturedTattoo />
-        <StatCounters />
         <ArSection />
-        <Testimonials />
         <Faq />
         <Waitlist />
         <Cta />
