@@ -11,9 +11,9 @@ describe('assertSafeUrl', () => {
   });
 
   it('rejects link-local ipv6', async () => {
-    await expect(
-      assertSafeUrl('http://[fe80::1]/path', { resolveDns: false }),
-    ).rejects.toThrow(/Private/);
+    await expect(assertSafeUrl('http://[fe80::1]/path', { resolveDns: false })).rejects.toThrow(
+      /Private/,
+    );
   });
 
   it('rejects file/ftp schemes', async () => {

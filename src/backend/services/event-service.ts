@@ -77,13 +77,13 @@ export function eventToIcs(event: {
   websiteUrl?: string | null;
 }): string {
   const fmt = (d: Date) =>
-    d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '').slice(0, 15) + 'Z';
+    d
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d{3}/, '')
+      .slice(0, 15) + 'Z';
   const escape = (s?: string | null) =>
-    s
-      ?.replace(/\\/g, '\\\\')
-      .replace(/\n/g, '\\n')
-      .replace(/,/g, '\\,')
-      .replace(/;/g, '\\;') ?? '';
+    s?.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;') ?? '';
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -96,7 +96,9 @@ export function eventToIcs(event: {
     `DTEND:${fmt(event.endsAt)}`,
     `SUMMARY:${escape(event.name)}`,
     event.description ? `DESCRIPTION:${escape(event.description)}` : '',
-    event.venue || event.city ? `LOCATION:${escape([event.venue, event.city].filter(Boolean).join(', '))}` : '',
+    event.venue || event.city
+      ? `LOCATION:${escape([event.venue, event.city].filter(Boolean).join(', '))}`
+      : '',
     event.websiteUrl ? `URL:${escape(event.websiteUrl)}` : '',
     'END:VEVENT',
     'END:VCALENDAR',

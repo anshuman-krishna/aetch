@@ -93,8 +93,7 @@ export function PriceEstimateWidget({
             ${estimate.low} – ${estimate.high}
           </p>
           <p className="text-xs text-muted">
-            ~{estimate.estimatedHours}h at ${estimate.hourlyRate}/hr · midpoint $
-            {estimate.midpoint}
+            ~{estimate.estimatedHours}h at ${estimate.hourlyRate}/hr · midpoint ${estimate.midpoint}
           </p>
           <p className="mt-1 text-[10px] text-muted/80">
             Estimate only. Final quote comes from your artist after review.

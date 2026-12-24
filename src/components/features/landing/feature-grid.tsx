@@ -5,12 +5,36 @@ import { motion, type Variants } from 'framer-motion';
 import { Calendar, Eye, MapPin, MessageCircle, Palette, Sparkles } from 'lucide-react';
 
 const features = [
-  { icon: Palette, title: 'Curated Gallery', description: 'Browse tattoo designs filtered by style, color, and placement.' },
-  { icon: Sparkles, title: 'AI Generation', description: 'Describe your dream tattoo and AI creates multiple concepts.' },
-  { icon: Calendar, title: 'Easy Booking', description: 'Book sessions directly with verified artists and shops.' },
-  { icon: Eye, title: 'AR Preview', description: 'See how your tattoo looks on your skin before committing.' },
-  { icon: MapPin, title: 'Shop Directory', description: 'Find the best tattoo shops near you with reviews and ratings.' },
-  { icon: MessageCircle, title: 'Direct Messaging', description: 'Chat with artists, discuss ideas, and plan your session.' },
+  {
+    icon: Palette,
+    title: 'Curated Gallery',
+    description: 'Browse tattoo designs filtered by style, color, and placement.',
+  },
+  {
+    icon: Sparkles,
+    title: 'AI Generation',
+    description: 'Describe your dream tattoo and AI creates multiple concepts.',
+  },
+  {
+    icon: Calendar,
+    title: 'Easy Booking',
+    description: 'Book sessions directly with verified artists and shops.',
+  },
+  {
+    icon: Eye,
+    title: 'AR Preview',
+    description: 'See how your tattoo looks on your skin before committing.',
+  },
+  {
+    icon: MapPin,
+    title: 'Shop Directory',
+    description: 'Find the best tattoo shops near you with reviews and ratings.',
+  },
+  {
+    icon: MessageCircle,
+    title: 'Direct Messaging',
+    description: 'Chat with artists, discuss ideas, and plan your session.',
+  },
 ];
 
 const item = {

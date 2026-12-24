@@ -48,9 +48,7 @@ const userSockets = new Map<string, Set<string>>();
 // prefer short-lived jwt; fall back to legacy `userId` only when SOCKET_JWT_SECRET
 // is unset (dev-only convenience). production should always require a token.
 function resolveUserId(socket: Socket): string | null {
-  const token = (socket.handshake.auth.token ?? socket.handshake.query.token) as
-    | string
-    | undefined;
+  const token = (socket.handshake.auth.token ?? socket.handshake.query.token) as string | undefined;
   if (token) {
     try {
       const payload = verifySocketToken(token);

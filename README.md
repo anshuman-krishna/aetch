@@ -95,7 +95,6 @@ people hesitate before getting tattoos because they can't visualize the result. 
 
 aetch tries to close those gaps. it's a personal project, but i tried to build it like it isn't.
 
-
 ---
 
 ## how to run

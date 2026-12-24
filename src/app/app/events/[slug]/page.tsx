@@ -31,7 +31,7 @@ export default async function EventDetailPage({ params }: Props) {
 
   const session = await auth();
   const myRsvp = session?.user
-    ? event.attendees.find((a) => a.userId === session.user.id)?.status ?? null
+    ? (event.attendees.find((a) => a.userId === session.user.id)?.status ?? null)
     : null;
 
   return (
@@ -54,9 +54,7 @@ export default async function EventDetailPage({ params }: Props) {
         </div>
 
         {event.description && (
-          <p className="mt-4 text-sm text-foreground/80 whitespace-pre-line">
-            {event.description}
-          </p>
+          <p className="mt-4 text-sm text-foreground/80 whitespace-pre-line">{event.description}</p>
         )}
 
         <div className="mt-6 flex flex-wrap items-center gap-3">

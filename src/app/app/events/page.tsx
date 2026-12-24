@@ -16,7 +16,9 @@ export default async function EventsPage() {
       <div className="mx-auto max-w-xl px-6 py-16">
         <GlassCard padding="lg" className="text-center">
           <h1 className="text-h2 text-foreground mb-2">Events</h1>
-          <p className="text-muted">Coming soon. Set <code>FF_EVENTS=true</code> to enable.</p>
+          <p className="text-muted">
+            Coming soon. Set <code>FF_EVENTS=true</code> to enable.
+          </p>
         </GlassCard>
       </div>
     );
@@ -42,9 +44,7 @@ export default async function EventsPage() {
               <GlassCard padding="md" className="hover:bg-white/10 transition h-full">
                 <div className="flex items-center justify-between">
                   <h2 className="text-h4 text-foreground">{event.name}</h2>
-                  <GlassBadge variant="primary">
-                    {event._count.attendees} going
-                  </GlassBadge>
+                  <GlassBadge variant="primary">{event._count.attendees} going</GlassBadge>
                 </div>
                 <p className="text-xs text-muted mt-1">
                   {new Date(event.startsAt).toLocaleDateString(undefined, {

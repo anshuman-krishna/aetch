@@ -6,10 +6,28 @@ import { useCallback, useEffect, useState } from 'react';
 
 // sample social proof — copy is illustrative
 const testimonials = [
-  { quote: 'Previewed three placements in AR before booking. Walked in already knowing exactly what I wanted.', name: 'Maya R.', role: 'Collector' },
-  { quote: 'The AI concepts gave my client and me a shared starting point. Cut our consult time in half.', name: 'Devin K.', role: 'Artist' },
-  { quote: 'Finally a place where our whole studio lives under one profile with real booking flow.', name: 'Inkhouse Studio', role: 'Shop' },
-  { quote: 'Found a fine-line artist two blocks away I never knew existed. Booked the same week.', name: 'Sofia L.', role: 'Collector' },
+  {
+    quote:
+      'Previewed three placements in AR before booking. Walked in already knowing exactly what I wanted.',
+    name: 'Maya R.',
+    role: 'Collector',
+  },
+  {
+    quote:
+      'The AI concepts gave my client and me a shared starting point. Cut our consult time in half.',
+    name: 'Devin K.',
+    role: 'Artist',
+  },
+  {
+    quote: 'Finally a place where our whole studio lives under one profile with real booking flow.',
+    name: 'Inkhouse Studio',
+    role: 'Shop',
+  },
+  {
+    quote: 'Found a fine-line artist two blocks away I never knew existed. Booked the same week.',
+    name: 'Sofia L.',
+    role: 'Collector',
+  },
 ];
 
 export function Testimonials() {

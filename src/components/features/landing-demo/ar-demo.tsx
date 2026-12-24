@@ -71,7 +71,11 @@ export function ArDemo() {
       >
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="Your photo" className="absolute inset-0 h-full w-full object-cover" />
+          <img
+            src={photo}
+            alt="Your photo"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
         )}
         <div
           role="button"

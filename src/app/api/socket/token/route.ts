@@ -13,8 +13,5 @@ export const GET = withErrorHandler(async (req: Request) => {
   if (error) return withRequestId(req, error);
 
   const token = mintSocketToken(session.user.id);
-  return withRequestId(
-    req,
-    NextResponse.json({ success: true, token, expiresIn: 60 }),
-  );
+  return withRequestId(req, NextResponse.json({ success: true, token, expiresIn: 60 }));
 }, 'GET /api/socket/token');

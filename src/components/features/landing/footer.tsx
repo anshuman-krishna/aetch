@@ -45,7 +45,10 @@ export function LandingFooter() {
               <ul className="flex flex-col gap-2">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    <Link href={l.href} className="text-sm text-muted transition-colors hover:text-foreground">
+                    <Link
+                      href={l.href}
+                      className="text-sm text-muted transition-colors hover:text-foreground"
+                    >
                       {l.label}
                     </Link>
                   </li>

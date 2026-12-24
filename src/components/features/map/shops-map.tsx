@@ -105,10 +105,7 @@ export function ShopsMap({ styleUrl }: ShopsMapProps) {
         strategy="afterInteractive"
         onLoad={() => setScriptReady(true)}
       />
-      <link
-        rel="stylesheet"
-        href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
-      />
+      <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 
       <GlassCard padding="md">
         <GlassInput

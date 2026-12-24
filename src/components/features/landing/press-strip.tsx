@@ -4,7 +4,9 @@ const outlets = ['INK QUARTERLY', 'NEEDLE & THREAD', 'CANVAS', 'STUDIO WEEKLY', 
 export function PressStrip() {
   return (
     <section className="mx-auto max-w-5xl px-6 py-10" aria-label="As featured in">
-      <p className="mb-6 text-center text-xs uppercase tracking-widest text-muted">As featured in</p>
+      <p className="mb-6 text-center text-xs uppercase tracking-widest text-muted">
+        As featured in
+      </p>
       <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
         {outlets.map((name) => (
           <span
