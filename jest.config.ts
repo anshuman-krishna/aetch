@@ -28,6 +28,9 @@ export default async function config(): Promise<Config> {
     globalSetup: '<rootDir>/tests/db/create.ts',
     coverageDirectory: 'coverage',
     coverageReporters: ['text-summary', 'lcov'],
-    collectCoverageFrom: ['src/{lib,server,tryon,flash-art}/**/*.ts', 'src/app/**/route.ts'],
+    collectCoverageFrom: [
+      'src/{lib,server,stencil,tryon,flash-art}/**/*.ts',
+      'src/app/**/route.ts',
+    ],
   };
 }
