@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { env } from './env';
+import { log } from './log';
 import { presign } from './s3';
 
 /**
@@ -22,20 +23,27 @@ async function bucket(method: 'GET' | 'PUT' | 'DELETE', key: string, body?: Uint
     secretKey: S3_SECRET_KEY!,
     region: S3_REGION,
   });
-  const res = await fetch(url, {
+  return fetch(url, {
     method,
     body: body as BodyInit | undefined,
     signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok && res.status !== 404) throw new Error(`storage said ${res.status} to ${method}`);
-  return res;
 }
+
+/** One status covers a lot, so the reason a bucket gives in its answer goes along. */
+async function refusal(res: Response) {
+  const [, code = 'no reason given'] = /<Code>(\w+)<\/Code>/.exec(await res.text()) ?? [];
+  return { status: res.status, code };
+}
+
+const failed = (doing: string, { status, code }: { status: number; code: string }) =>
+  new Error(`${doing}, the bucket said ${status} (${code})`);
 
 export async function store(key: string, bytes: Uint8Array): Promise<void> {
   assertKey(key);
   if (env().S3_BUCKET) {
     const res = await bucket('PUT', key, bytes);
-    if (!res.ok) throw new Error(`storage said ${res.status}, does the bucket exist?`);
+    if (!res.ok) throw failed('storing a picture', await refusal(res));
     return;
   }
   const path = pathOf(key);
@@ -49,7 +57,13 @@ export async function load(key: string): Promise<Uint8Array<ArrayBuffer> | null>
   assertKey(key);
   if (env().S3_BUCKET) {
     const res = await bucket('GET', key);
-    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+    if (res.ok) return new Uint8Array(await res.arrayBuffer());
+    if (res.status === 404) return null;
+    const why = await refusal(res);
+    // amazon says this instead of "not found" when our keys may not list the bucket
+    if (why.status !== 403 || why.code !== 'AccessDenied') throw failed('reading a picture', why);
+    log.warn({ key }, 'the bucket denied a picture, taking it for missing');
+    return null;
   }
   try {
     // the folder is only known at run time, so the bundler must not go looking for it
@@ -62,6 +76,7 @@ export async function load(key: string): Promise<Uint8Array<ArrayBuffer> | null>
 
 export async function discard(key: string): Promise<void> {
   assertKey(key);
-  if (env().S3_BUCKET) await bucket('DELETE', key);
-  else await rm(pathOf(key), { force: true });
+  if (!env().S3_BUCKET) return rm(pathOf(key), { force: true });
+  const res = await bucket('DELETE', key);
+  if (!res.ok && res.status !== 404) throw failed('deleting a picture', await refusal(res));
 }
