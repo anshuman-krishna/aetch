@@ -34,7 +34,8 @@ export function sessionCookie() {
 function readCookie(header: string | null, name: string): string | null {
   for (const part of (header ?? '').split(';')) {
     const at = part.indexOf('=');
-    if (part.slice(0, at).trim() === name) return decodeURIComponent(part.slice(at + 1).trim());
+    // taken as it comes: our tokens need no decoding, and decoding a stray % would throw
+    if (part.slice(0, at).trim() === name) return part.slice(at + 1).trim();
   }
   return null;
 }

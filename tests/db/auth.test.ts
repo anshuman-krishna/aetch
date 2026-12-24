@@ -1,9 +1,10 @@
 import { startSignIn } from '@/server/auth';
 import { db } from '@/server/db';
 import { sendMail, type Mail } from '@/server/mail';
+import { route } from '@/server/route';
 import { hashToken, sessionFrom } from '@/server/session';
 import { GET as callback } from '@/app/api/auth/callback/[provider]/route';
-import { aPerson } from './world';
+import { aPerson, call, signedIn } from './world';
 
 jest.mock('@/server/mail', () => ({ sendMail: jest.fn() }));
 const mailed = jest.mocked(sendMail);
@@ -53,6 +54,26 @@ test('the cookie is not what the database holds', async () => {
   expect(user.sessions[0].sessionToken).not.toContain(token);
   // so a stolen row is no use as a cookie
   expect(await sessionFrom(`aetch=${user.sessions[0].sessionToken}`)).toBeNull();
+});
+
+test.each(['%', '%zz', 'abc%', '%E0%A4%A', '', '='])(
+  'a mangled cookie (%j) is a visitor, not a broken page',
+  async (value) => {
+    expect(await sessionFrom(`aetch=${value}`)).toBeNull();
+    const who = route({ who: 'anyone' }, ({ me }) => ({ me }));
+    expect(await call(who, { as: `aetch=${value}` })).toMatchObject({
+      status: 200,
+      body: { me: null },
+    });
+    const members = route({ who: 'member' }, () => ({}));
+    expect((await call(members, { as: `aetch=${value}` })).status).toBe(401);
+  },
+);
+
+test('a mangled cookie of somebody else on the domain does not sign anybody out', async () => {
+  const person = await aPerson();
+  const cookie = await signedIn(person);
+  expect(await sessionFrom(`theirs=%; ${cookie}; more=%zz`)).toMatchObject({ id: person.id });
 });
 
 test('two people opening one link at once get one session', async () => {
