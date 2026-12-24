@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # the newest one playwright 1.59 knows. on a later ubuntu it finds no browser to install and stops
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DATABASE_URL: postgresql://aetch:aetch@localhost:5433/aetch
