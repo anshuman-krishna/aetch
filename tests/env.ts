@@ -3,7 +3,7 @@ import { workerDatabase } from './db/databases';
 Object.assign(process.env, {
   APP_URL: 'http://localhost:3000',
   AUTH_SECRET: 'a secret for tests, long enough to pass',
-  DATABASE_URL: workerDatabase(process.env.JEST_WORKER_ID ?? '1'),
+  DATABASE_URL: workerDatabase(),
   CRON_SECRET: 'cron-secret-for-tests',
   LOG_LEVEL: 'silent',
 });

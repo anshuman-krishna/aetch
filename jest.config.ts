@@ -18,6 +18,7 @@ export default async function config(): Promise<Config> {
   const db = await withNext({
     ...shared,
     testMatch: ['<rootDir>/tests/db/**/*.test.ts'],
+    globalSetup: '<rootDir>/tests/db/create.ts',
     setupFilesAfterEnv: ['<rootDir>/tests/db/clean.ts'],
   })();
   return {
@@ -25,7 +26,6 @@ export default async function config(): Promise<Config> {
       { ...unit, displayName: 'unit', transformIgnorePatterns: modules },
       { ...db, displayName: 'db', transformIgnorePatterns: modules },
     ],
-    globalSetup: '<rootDir>/tests/db/create.ts',
     coverageDirectory: 'coverage',
     coverageReporters: ['text-summary', 'lcov'],
     collectCoverageFrom: [
