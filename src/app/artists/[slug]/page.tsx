@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { sayDay } from '@/lib/dates';
 import { shopRoles, styles } from '@/lib/labels';
 import { money } from '@/lib/places';
 import { similarArtists, styleShares } from '@/server/artists';
@@ -64,7 +65,7 @@ export default async function Artist({ params, searchParams }: Props) {
   const kind = asked.show === 'work' || !counts.has('FLASH') ? 'WORK' : 'FLASH';
   const total = counts.get(kind) ?? 0;
   const page = Math.min(500, Math.max(1, Math.trunc(Number(asked.page)) || 1));
-  const [designs, shares, similar] = await Promise.all([
+  const [designs, shares, similar, reviews, rating] = await Promise.all([
     db.design.findMany({
       where: { artistId: id, kind },
       select: plateFields,
@@ -74,6 +75,24 @@ export default async function Artist({ params, searchParams }: Props) {
     }),
     styleShares(id),
     similarArtists(artist),
+    db.review.findMany({
+      where: { artistId: id, author: { suspendedAt: null } },
+      select: {
+        id: true,
+        rating: true,
+        body: true,
+        createdAt: true,
+        booking: { select: { design: { select: { title: true, slug: true } } } },
+        author: { select: { name: true, username: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 12,
+    }),
+    db.review.aggregate({
+      where: { artistId: id, author: { suspendedAt: null } },
+      _avg: { rating: true },
+      _count: true,
+    }),
   ]);
   const pins = await pinnedBy(me, designs);
 
@@ -111,6 +130,14 @@ export default async function Artist({ params, searchParams }: Props) {
         : 'closed for now',
     ],
     [
+      'Reviews',
+      rating._avg.rating && (
+        <a href="#reviews" className="link">
+          {rating._avg.rating.toFixed(1)} of 5, from {rating._count}
+        </a>
+      ),
+    ],
+    [
       'Clock',
       `${new Date().toLocaleTimeString('en-GB', { timeZone: artist.timeZone, hour: '2-digit', minute: '2-digit' })} there now`,
     ],
@@ -146,7 +173,17 @@ export default async function Artist({ params, searchParams }: Props) {
           {artist.verified && <Verified />}
         </>
       }
-      actions={me?.id === user.id && <ButtonLink href="/studio/profile">Edit your page</ButtonLink>}
+      actions={
+        me?.id === user.id ? (
+          <ButtonLink href="/studio/profile">Edit your page</ButtonLink>
+        ) : (
+          artist.takingBookings && (
+            <ButtonLink href={`/artists/${slug}/book`} look="solid">
+              Book a time
+            </ButtonLink>
+          )
+        )
+      }
     >
       <div className="grid border-b border-ink md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)]">
         <div className="flex gap-4 p-4 sm:p-6">
@@ -203,6 +240,34 @@ export default async function Artist({ params, searchParams }: Props) {
           })}`
         }
       />
+      {reviews.length > 0 && (
+        <section aria-labelledby="reviews" className="border-t border-ink">
+          <h2 id="reviews" className="border-b border-hair px-4 py-3 text-xl font-semibold sm:px-6">
+            From people who sat in the chair
+          </h2>
+          <ul className="grid divide-hair max-md:divide-y md:grid-cols-2 lg:grid-cols-3">
+            {reviews.map(({ id: key, rating: given, body, createdAt, booking, author }) => (
+              <li key={key} className="border-hair px-4 py-4 sm:px-6 md:border-r md:border-b">
+                <p className="font-semibold">
+                  {given} of 5
+                  {booking.design && (
+                    <>
+                      {' for '}
+                      <Link href={`/flash/${booking.design.slug}`} className="link">
+                        {booking.design.title}
+                      </Link>
+                    </>
+                  )}
+                </p>
+                {body && <p className="mt-1 whitespace-pre-line">{body}</p>}
+                <p className="mt-1 text-sm text-soft">
+                  {author?.name ?? author?.username}, {sayDay(createdAt, artist.timeZone)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {similar.length > 0 && (
         <section aria-labelledby="similar" className="border-t border-ink">
           <h2 id="similar" className="border-b border-hair px-4 py-3 text-xl font-semibold sm:px-6">

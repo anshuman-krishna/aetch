@@ -19,7 +19,13 @@ export async function Masthead() {
   const own = [
     ['/pinned', 'Pinned'],
     ['/try-on/kept', 'Tried on'],
-    me?.artist ? ['/studio/flash', 'Your flash'] : ['/welcome/artist', 'Open an artist page'],
+    ['/bookings', 'Your bookings'],
+    ...(me?.artist
+      ? [
+          ['/studio/bookings', 'Your book'],
+          ['/studio/flash', 'Your flash'],
+        ]
+      : [['/welcome/artist', 'Open an artist page']]),
     ...(me?.shop ? [['/studio/shop', 'Your shop']] : []),
     ['/settings', 'Settings'],
   ];

@@ -10,10 +10,13 @@ import { Verified } from './verified';
 export function ArtistList({
   artists,
   asides,
+  shop,
 }: {
   artists: ArtistLine[];
   /** something extra to say about one of them, by artist id */
   asides?: Record<string, string>;
+  /** the shop whose page this is, so that a booking is for there */
+  shop?: string;
 }) {
   return (
     <ul className="divide-y divide-hair">
@@ -42,6 +45,14 @@ export function ArtistList({
                   </span>
                 )}
               </p>
+              {shop && artist.takingBookings && (
+                <Link
+                  href={`/artists/${artist.slug}/book?shop=${shop}`}
+                  className="link mt-1 inline-block"
+                >
+                  Book a time
+                </Link>
+              )}
             </div>
           </div>
           {artist.designs.length > 0 && (

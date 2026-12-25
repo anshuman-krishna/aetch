@@ -8,13 +8,14 @@ import { Button } from './button';
 import { useSend } from './use-send';
 
 type Value = string | number | boolean | null | string[];
+export type Fields = Record<string, Value>;
 
 /**
  * Reads a form the way our json endpoints want it: empty means null, numbers are numbers, a lone
  * checkbox is a boolean, and checkboxes marked `data-list` with a shared name are a list.
  */
-function readFields(form: HTMLFormElement): Record<string, Value> {
-  const fields: Record<string, Value> = {};
+function readFields(form: HTMLFormElement): Fields {
+  const fields: Fields = {};
   for (const el of form.elements) {
     if (!('name' in el) || !el.name || el.matches(':disabled, [type=file]')) continue;
     const input = el as HTMLInputElement;
@@ -23,7 +24,7 @@ function readFields(form: HTMLFormElement): Record<string, Value> {
       if (input.checked) list.push(input.value);
     } else if (input.type === 'checkbox') fields[input.name] = input.checked;
     else if (input.type === 'radio') {
-      if (input.checked) fields[input.name] = input.value;
+      if (input.checked) fields[input.name] = input.value || null;
     } else if (input.type === 'number')
       fields[input.name] = input.value ? input.valueAsNumber : null;
     else fields[input.name] = input.value.trim() || null;
@@ -49,6 +50,8 @@ interface Props {
   /** the form has a file input: sends the picture next to the fields */
   files?: boolean;
   clear?: boolean;
+  /** turns the fields into what the endpoint wants, when that is not a flat list */
+  shape?: (fields: Fields) => unknown;
   aside?: ReactNode;
   className?: string;
   children?: ReactNode;
@@ -63,6 +66,7 @@ export function SendForm({
   done = 'saved',
   files,
   clear,
+  shape = (fields) => fields,
   aside,
   className = 'grid gap-5',
   children,
@@ -76,7 +80,7 @@ export function SendForm({
     event.preventDefault();
     const form = event.currentTarget;
     setWorked(false);
-    const body = files ? withFile(form) : readFields(form);
+    const body = files ? withFile(form) : shape(readFields(form));
     const result = await run(() => send<{ next?: string } | undefined>(to, body, method));
     if (!result) return;
     if (result.answer?.next) router.push(result.answer.next);

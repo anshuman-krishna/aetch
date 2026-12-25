@@ -57,6 +57,14 @@ export function estimate(job: Job) {
   return { hours: halves(hours), from: halves(hours * 0.8), to: halves(hours * 1.2) };
 }
 
+const LONGEST = 6;
+
+/** How long to keep a chair free, at most a working day, and how often somebody has to come back. */
+export function sitting(hours: number, dayHours = LONGEST) {
+  const most = Math.min(LONGEST, dayHours);
+  return { hours: Math.min(most, Math.max(1, halves(hours))), sittings: Math.ceil(hours / most) };
+}
+
 /** 90 minutes and up in half hours, the way people say it. */
 export function inHours({ from, to }: { from: number; to: number }) {
   const say = (hours: number) => `${Math.floor(hours) || ''}${hours % 1 ? '½' : ''}`;

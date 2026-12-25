@@ -136,6 +136,7 @@ export default async function Shop({ params, searchParams }: Props) {
             Who works here
           </h2>
           <ArtistList
+            shop={shop.slug}
             artists={team.map(({ artist }) => artist)}
             asides={Object.fromEntries(
               team.map(({ role, artist }) => [artist.id, shopRoles[role].toLowerCase()]),

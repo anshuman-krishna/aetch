@@ -30,11 +30,20 @@ test('who may call what', async () => {
   }
   expect(table).toMatchInlineSnapshot(`
     [
+      "PUT /api/artist/hours: artist",
       "PATCH /api/artist: artist",
       "POST /api/artist: member",
       "DELETE /api/artist/shops/[id]: artist",
       "PUT /api/artist/shops/[id]: artist",
+      "DELETE /api/artist/time-off/[id]: artist",
+      "POST /api/artist/time-off: artist",
+      "GET /api/artists/[slug]/slots: anyone",
       "GET /api/auth/callback/[provider]: anyone",
+      "GET /api/bookings/[id]/calendar: member",
+      "POST /api/bookings/[id]/review: member",
+      "PATCH /api/bookings/[id]: member",
+      "POST /api/bookings: member",
+      "GET /api/cron/tidy: cron",
       "DELETE /api/designs/[id]/pin: member",
       "PUT /api/designs/[id]/pin: member",
       "DELETE /api/designs/[id]: artist",

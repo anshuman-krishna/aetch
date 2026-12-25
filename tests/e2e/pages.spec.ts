@@ -1,50 +1,94 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, hasNoOverflow, test } from './world';
+import { readdirSync } from 'node:fs';
+import { expect, readsWell, sql, test } from './world';
 
-/** Every page once, by day and by night, for whoever it is meant for. */
-const pages: [path: string, as?: string, status?: number][] = [
-  ['/'],
-  ['/sign-in'],
-  ['/flash'],
-  ['/flash?kind=work'],
-  ['/flash/emperor-moth'],
-  ['/try-on'],
-  ['/try-on?stencil'],
-  ['/artists'],
-  ['/artists/tomas-reuter'],
-  ['/artists/tomas-reuter?show=work'],
-  ['/shops'],
-  ['/shops/studio-nachtfalter'],
-  ['/shops/in/berlin'],
-  ['/no-such-page', undefined, 404],
-  ['/pinned', 'noor'],
-  ['/try-on/kept', 'noor'],
-  ['/settings', 'noor'],
-  ['/settings/two-factor', 'noor'],
-  ['/welcome/artist', 'noor'],
-  ['/welcome/shop', 'noor'],
-  ['/studio/flash', 'tomas'],
-  ['/studio/profile', 'wren'],
-  ['/studio/shop', 'tomas'],
-  ['/studio/flash/new', 'tomas'],
+interface Row {
+  path: string;
+  as?: string;
+  status?: number;
+  /** finds what `:id` stands for */
+  id?: string;
+}
+
+const BOOKING = `SELECT b."id" FROM "Booking" b JOIN "User" u ON u."id" = b."clientId"
+  JOIN "Artist" a ON a."id" = b."artistId"`;
+
+/** Every page once, for whoever it is meant for. */
+const pages: Row[] = [
+  { path: '/' },
+  { path: '/sign-in' },
+  { path: '/flash' },
+  { path: '/flash?kind=work' },
+  { path: '/flash/emperor-moth' },
+  { path: '/try-on' },
+  { path: '/try-on?stencil' },
+  { path: '/artists' },
+  { path: '/artists/tomas-reuter' },
+  { path: '/artists/tomas-reuter?show=work' },
+  { path: '/shops' },
+  { path: '/shops/studio-nachtfalter' },
+  { path: '/shops/in/berlin' },
+  { path: '/no-such-page', status: 404 },
+  { path: '/pinned', as: 'noor' },
+  { path: '/sheets/:id', as: 'noor', id: `SELECT "id" FROM "Sheet" LIMIT 1` },
+  { path: '/try-on/kept', as: 'noor' },
+  { path: '/artists/wren-halloran/book', as: 'noor' },
+  { path: '/bookings', as: 'noor' },
+  {
+    path: '/bookings/:id',
+    as: 'noor',
+    id: `${BOOKING} WHERE u."username" = 'noor' AND a."slug" = 'wren-halloran'`,
+  },
+  {
+    path: '/bookings/:id',
+    as: 'mateo',
+    id: `${BOOKING} WHERE u."username" = 'noor' AND a."slug" = 'mateo-quiroz'`,
+  },
+  { path: '/settings', as: 'noor' },
+  { path: '/settings/two-factor', as: 'noor' },
+  { path: '/welcome/artist', as: 'noor' },
+  { path: '/welcome/shop', as: 'noor' },
+  { path: '/studio/bookings', as: 'tomas' },
+  { path: '/studio/hours', as: 'tomas' },
+  { path: '/studio/flash', as: 'tomas' },
+  { path: '/studio/flash/new', as: 'tomas' },
+  {
+    path: '/studio/flash/:id',
+    as: 'tomas',
+    id: `SELECT "id" FROM "Design" WHERE "slug" = 'emperor-moth'`,
+  },
+  { path: '/studio/profile', as: 'wren' },
+  { path: '/studio/shop', as: 'tomas' },
+  { path: '/studio/shop-bookings', as: 'tomas' },
 ];
 
+/** On the way in, which is walked in sign-in.spec.ts. */
+const onTheWayIn = ['/sign-in/open', '/sign-in/code', '/welcome'];
+
 for (const colorScheme of ['light', 'dark'] as const)
-  for (const [path, as, status = 200] of pages)
-    test(`${path} reads well by ${colorScheme === 'light' ? 'day' : 'night'}`, async ({
+  for (const { path: pattern, as, status = 200, id } of pages)
+    test(`${pattern}${as ? ` as ${as}` : ''} reads well by ${colorScheme === 'light' ? 'day' : 'night'}`, async ({
       page,
       be,
     }) => {
+      const path = id ? pattern.replace(':id', (await sql<{ id: string }>(id))[0].id) : pattern;
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       if (as) await be(as);
       const answer = await page.goto(path);
       // the error pages and the sign-in read well too, so make sure this is the page itself
       expect(answer?.status()).toBe(status);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      await hasNoOverflow(page);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(
-        violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html.slice(0, 160))]),
-      ).toEqual([]);
+      await readsWell(page);
       await expect(page).toHaveURL(path);
     });
+
+test('no page is left out of the list', () => {
+  const all = readdirSync('src/app', { recursive: true, encoding: 'utf8' })
+    .map((file) => `/${file.replaceAll('\\', '/')}`)
+    .filter((file) => file.endsWith('/page.tsx'))
+    .map((file) => file.slice(0, -'/page.tsx'.length) || '/');
+  // the page called /flash/new is not one more /flash/[slug], so the plainest one that fits counts
+  const plainest = [...all].sort((a, b) => a.split('[').length - b.split('[').length);
+  const pageOf = (path: string) =>
+    plainest.find((page) => new RegExp(`^${page.replace(/\[\w+\]/g, '[^/]+')}$`).test(path));
+  const listed = new Set(pages.map(({ path }) => pageOf(path.split('?')[0])));
+  expect(all.filter((page) => !listed.has(page) && !onTheWayIn.includes(page))).toEqual([]);
+});

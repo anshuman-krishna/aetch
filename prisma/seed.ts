@@ -3,9 +3,12 @@ import type { Placement } from '@prisma/client';
 import sharp from 'sharp';
 import { drawings } from '../src/flash-art';
 import { random, toSvg } from '../src/flash-art/kit';
+import { addDays, dayIn, instantOf, MINUTE, weekdayOf } from '../src/lib/clock';
 import { slugify } from '../src/lib/slug';
+import { planFor } from '../src/server/bookings';
 import { db } from '../src/server/db';
 import { keepPicture } from '../src/server/pictures';
+import { bookings } from './seed/bookings';
 import { designs } from './seed/designs';
 import { finished, photograph } from './seed/finished';
 import { artists, clients, shops } from './seed/people';
@@ -179,6 +182,85 @@ async function interest() {
   });
 }
 
+/** Appointments before and after today, all of them on days the artists really work. */
+async function appointments() {
+  for (const { client, artist: username, design: title, day, after = 0, ...rest } of bookings) {
+    const { review, note, status, ...facts } = rest;
+    const artist = await db.artist.findUniqueOrThrow({
+      where: { userId: idOf.get(username) },
+      include: { hours: true, memberships: { where: { acceptedAt: { not: null } } } },
+    });
+    const design = title
+      ? await db.design.findFirstOrThrow({ where: { title, artistId: artist.id } })
+      : null;
+    const plan = await planFor(artist, { ...facts, design: design?.id });
+
+    let date = dayIn(new Date(), artist.timeZone);
+    let opens = 0;
+    for (let left = Math.abs(day); left > 0;) {
+      date = addDays(date, Math.sign(day));
+      const hours = artist.hours.find(({ weekday }) => weekday === weekdayOf(date));
+      if (!hours) continue;
+      opens = hours.opens;
+      left--;
+    }
+    const startsAt = instantOf(date, opens + after * 60, artist.timeZone);
+    // whoever has not been answered asked yesterday, so the time is still held for them
+    const asked = new Date(
+      status === 'REQUESTED' ? now - DAY : Math.min(now - 2 * DAY, startsAt.getTime() - 9 * DAY),
+    );
+    const answered = new Date(Math.min(now, asked.getTime() + (3 + next() * 20) * 60 * MINUTE));
+    const finishedAt = new Date(startsAt.getTime() + (plan.minutes + 20) * MINUTE);
+    const steps = [
+      ...(status === 'REQUESTED' ? [] : [status === 'COMPLETED' ? 'CONFIRMED' : status]),
+      ...(status === 'COMPLETED' ? [status] : []),
+    ] as const;
+    await db.booking.create({
+      data: {
+        ...facts,
+        status,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + plan.minutes * MINUTE),
+        timeZone: artist.timeZone,
+        createdAt: asked,
+        holdUntil: new Date(asked.getTime() + 3 * DAY),
+        clientId: idOf.get(client)!,
+        clientName: clients.find((person) => person.username === client)!.name,
+        artistId: artist.id,
+        shopId: artist.memberships[0]?.shopId,
+        designId: design?.id,
+        claimsDesign: design?.oneOff,
+        palette: plan.palette,
+        sittings: plan.sittings,
+        estimateLow: plan.low,
+        estimateHigh: plan.high,
+        currency: artist.currency,
+        events: {
+          create: [
+            { status: 'REQUESTED', by: 'client', createdAt: asked },
+            ...steps.map((step, i) => ({
+              status: step,
+              by: 'artist',
+              note: i ? null : note,
+              createdAt: step === 'COMPLETED' ? finishedAt : answered,
+            })),
+          ],
+        },
+        ...(review && {
+          review: {
+            create: {
+              ...review,
+              artistId: artist.id,
+              authorId: idOf.get(client)!,
+              createdAt: new Date(finishedAt.getTime() + 4 * DAY),
+            },
+          },
+        }),
+      },
+    });
+  }
+}
+
 async function seed() {
   const { values } = parseArgs({ options: { force: { type: 'boolean' } }, strict: false });
   if (process.env.NODE_ENV === 'production' && !values.force)
@@ -194,6 +276,7 @@ async function seed() {
   await wall();
   await finishedWork();
   await interest();
+  await appointments();
   console.log(
     `  ${idOf.size} people, ${shops.length} shops. sign in as any of them at /sign-in/dev`,
   );

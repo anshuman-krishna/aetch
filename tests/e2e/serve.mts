@@ -41,6 +41,23 @@ async function freshDatabase() {
   node(resolve('tsx/cli'), 'prisma/seed.ts', '--force');
 }
 
+const unquote = (text: string) =>
+  Buffer.from(
+    text.replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))),
+    'latin1',
+  ).toString();
+
+/** A letter the way somebody reads it: what the mailer folded and escaped is undone. */
+function readable(letter: string): string {
+  const end = letter.indexOf('\r\n\r\n');
+  const head = letter
+    .slice(0, end)
+    .replace(/\?=\s+=\?UTF-8\?Q\?/gi, '')
+    .replace(/=\?UTF-8\?Q\?(.*?)\?=/gi, (_, words) => unquote(words.replaceAll('_', ' ')));
+  const body = letter.slice(end);
+  return head + (/quoted-printable/i.test(head) ? unquote(body.replace(/=\r\n/g, '')) : body);
+}
+
 /** Says yes to everything and writes each letter to a file named after whom it is for. */
 function mailServer() {
   createServer((socket) => {
@@ -54,10 +71,7 @@ function mailServer() {
       if (letter !== null) {
         letter += chunk;
         if (!letter.endsWith('\r\n.\r\n')) return;
-        const plain = letter
-          .replace(/=\r\n/g, '')
-          .replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
-        writeFileSync(`${mailbox}/${to}`, plain);
+        writeFileSync(`${mailbox}/${to}`, readable(letter));
         letter = null;
         return say('250 kept');
       }

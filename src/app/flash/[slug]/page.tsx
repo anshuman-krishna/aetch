@@ -33,7 +33,9 @@ const find = cache((slug: string) =>
       palette: true,
       detail: true,
       minWidthCm: true,
-      artist: { select: { name: true, slug: true, city: true, userId: true } },
+      artist: {
+        select: { name: true, slug: true, city: true, userId: true, takingBookings: true },
+      },
     },
   }),
 );
@@ -124,6 +126,12 @@ export default async function Design({ params }: Props) {
                   Print the stencil
                 </ButtonLink>
               </>
+            )}
+            {kind === 'FLASH' && !own && !taken && artist.takingBookings && (
+              <ButtonLink href={`/artists/${artist.slug}/book?design=${design.slug}`}>
+                <Icon name="calendar" />
+                Book it with {artist.name.split(' ')[0]}
+              </ButtonLink>
             )}
             <div className="flex flex-wrap gap-2">
               <PinButton

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readClockTime } from './clock';
 import { details, keysOf, palettes, placements, styles } from './labels';
 import { readSpot } from './map';
 import { isTimeZone } from './places';
@@ -69,4 +70,63 @@ export const shopFields = z.object({
     .nullish(),
   email: z.email('that is not a mail address').max(200).nullish(),
   website: website.nullish(),
+});
+
+export const bySlug = z.object({ slug: z.string().regex(/^[a-z0-9-]{1,90}$/) });
+
+const day = z.iso.date('that is not a day');
+
+/** What somebody wants done: enough to say how long it takes and roughly what it costs. */
+export const jobFields = z.object({
+  design: z.cuid().nullish(),
+  widthCm: z.coerce.number({ error: 'how wide, in cm?' }).min(0.5).max(100),
+  placement: z.enum(keysOf(placements)).nullish(),
+  palette: z.enum(keysOf(palettes)).nullish(),
+});
+
+export const bookingFields = jobFields
+  .extend({
+    artist: bySlug.shape.slug,
+    shop: bySlug.shape.slug.nullish(),
+    tryOn: z.cuid().nullish(),
+    idea: line(2000).nullish(),
+    startsAt: z.iso.datetime('pick a time').transform((text) => new Date(text)),
+  })
+  .refine(({ design, tryOn, idea }) => design || tryOn || (idea && idea.length >= 10), {
+    path: ['idea'],
+    error: 'tell them what you have in mind',
+  });
+
+export const bookingStep = z.object({
+  to: z.enum(['CONFIRMED', 'DECLINED', 'CANCELLED', 'COMPLETED', 'NO_SHOW']),
+  note: line(1000).nullish(),
+  /** only when saying yes */
+  price: z.number().int().min(0).max(1_000_000).nullish(),
+  minutes: z.coerce.number().int().multipleOf(30).min(30).max(720).nullish(),
+});
+
+const time = z
+  .string()
+  .transform(readClockTime)
+  .refine((minutes) => minutes !== null, 'write it like 10:30')
+  .transform((minutes) => minutes!);
+
+export const weekFields = z
+  .array(z.object({ weekday: z.number().int().min(0).max(6), opens: time, closes: time }))
+  .max(7)
+  .refine((week) => new Set(week.map(({ weekday }) => weekday)).size === week.length)
+  .refine((week) => week.every(({ opens, closes }) => opens < closes), {
+    error: 'close after you open',
+  });
+
+export const daysOffFields = z
+  .object({ startsOn: day, endsOn: day, note: line(120).nullish() })
+  .refine(({ startsOn, endsOn }) => startsOn <= endsOn, {
+    path: ['endsOn'],
+    error: 'the last day comes before the first',
+  });
+
+export const reviewFields = z.object({
+  rating: z.coerce.number({ error: 'pick from one to five' }).int().min(1).max(5),
+  body: line(2000).nullish(),
 });

@@ -395,6 +395,9 @@ model Booking {
   idea         String
   placement    Placement?
   widthCm      Float?
+  palette      Palette?
+  /// how many times they will probably have to come; this booking is the first
+  sittings     Int           @default(1)
   estimateLow  Int?
   estimateHigh Int?
   price        Int?

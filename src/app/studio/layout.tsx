@@ -8,11 +8,18 @@ export default async function Studio({ children }: { children: ReactNode }) {
   const rooms = [
     ...(me?.artist
       ? [
+          ['/studio/bookings', 'Your book'],
+          ['/studio/hours', 'Your hours'],
           ['/studio/flash', 'Your flash'],
           ['/studio/profile', 'Your page'],
         ]
       : []),
-    ...(me?.shop ? [['/studio/shop', 'Your shop']] : []),
+    ...(me?.shop
+      ? [
+          ['/studio/shop', 'Your shop'],
+          ['/studio/shop-bookings', 'In the shop'],
+        ]
+      : []),
   ];
   return (
     <>

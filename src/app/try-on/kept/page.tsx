@@ -20,7 +20,8 @@ export default async function Kept() {
       widthCm: true,
       placement: true,
       createdAt: true,
-      design: { select: { title: true, slug: true } },
+      design: { select: { title: true, slug: true, artist: { select: { slug: true } } } },
+      booking: { select: { id: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -39,7 +40,7 @@ export default async function Kept() {
       ) : (
         <div className="overflow-hidden">
           <ul className="-mr-px -mb-px grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {kept.map(({ id, imageKey, widthCm, placement, createdAt, design }) => (
+            {kept.map(({ id, imageKey, widthCm, placement, createdAt, design, booking }) => (
               <li key={id} className="grid grid-rows-[1fr_auto] border-r border-b border-hair">
                 <a
                   href={`/files/${imageKey}/full`}
@@ -73,13 +74,26 @@ export default async function Kept() {
                       </time>
                     </span>
                   </p>
-                  <SendForm
-                    to={`/api/try-ons/${id}`}
-                    method="DELETE"
-                    submit="Let it go"
-                    look="line"
-                    className=""
-                  />
+                  <div className="flex flex-wrap gap-2">
+                    {booking ? (
+                      <ButtonLink href={`/bookings/${booking.id}`}>The booking</ButtonLink>
+                    ) : (
+                      design && (
+                        <ButtonLink
+                          href={`/artists/${design.artist.slug}/book?design=${design.slug}&tryOn=${id}`}
+                        >
+                          Book it
+                        </ButtonLink>
+                      )
+                    )}
+                    <SendForm
+                      to={`/api/try-ons/${id}`}
+                      method="DELETE"
+                      submit="Let it go"
+                      look="line"
+                      className=""
+                    />
+                  </div>
                 </div>
               </li>
             ))}

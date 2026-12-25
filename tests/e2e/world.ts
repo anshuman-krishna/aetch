@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
 import { Client } from 'pg';
 
@@ -70,6 +71,16 @@ export const test = base.extend<Fixtures>({
 export async function hasNoOverflow(page: Page) {
   const wider = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wider).toBeLessThanOrEqual(0);
+}
+
+/** One heading, nothing that sticks out sideways, and nothing axe has to say about it. */
+export async function readsWell(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  await hasNoOverflow(page);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(
+    violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html.slice(0, 160))]),
+  ).toEqual([]);
 }
 
 export { expect };
