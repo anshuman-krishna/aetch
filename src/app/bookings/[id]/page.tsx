@@ -8,10 +8,12 @@ import { palettes, placements } from '@/lib/labels';
 import { money } from '@/lib/places';
 import { openMoves, type Side } from '@/server/bookings';
 import { db } from '@/server/db';
+import { hasNews } from '@/server/notices';
 import { requireViewer } from '@/server/viewer';
 import { ButtonLink } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { Page } from '@/ui/page';
+import { Seen } from '@/ui/seen';
 import { When } from '@/ui/when';
 import { Moves } from './moves';
 import { ReviewForm } from './review-form';
@@ -31,8 +33,16 @@ export default async function Booking({ params }: { params: Promise<{ id: string
       ],
     },
     include: {
-      artist: { select: { name: true, slug: true, city: true, userId: true } },
-      client: { select: { username: true } },
+      artist: {
+        select: {
+          name: true,
+          slug: true,
+          city: true,
+          userId: true,
+          user: { select: { username: true, suspendedAt: true } },
+        },
+      },
+      client: { select: { username: true, suspendedAt: true } },
       shop: true,
       design: { select: { title: true, slug: true, number: true, imageKey: true } },
       tryOn: { select: { imageKey: true } },
@@ -50,6 +60,7 @@ export default async function Booking({ params }: { params: Promise<{ id: string
   const names = { client: clientName, artist: artist.name, system: '' };
   const place = artist.city ?? placeOf(timeZone);
   const moves = side ? openMoves(side, booking) : [];
+  const other = side === 'client' ? artist.user : side && client;
 
   const facts: [string, React.ReactNode][] = [
     ['When', <When key="when" from={startsAt} to={endsAt} zone={timeZone} place={place} />],
@@ -122,16 +133,23 @@ export default async function Booking({ params }: { params: Promise<{ id: string
         </>
       }
       actions={
-        side &&
-        ['REQUESTED', 'CONFIRMED'].includes(status) &&
-        startsAt > new Date() && (
-          <ButtonLink href={`/api/bookings/${id}/calendar`} prefetch={false}>
-            <Icon name="calendar" />
-            Calendar
-          </ButtonLink>
-        )
+        <>
+          {other && !other.suspendedAt && (
+            <ButtonLink href={`/messages/${other.username}`}>
+              <Icon name="mail" />
+              Write to them
+            </ButtonLink>
+          )}
+          {side && ['REQUESTED', 'CONFIRMED'].includes(status) && startsAt > new Date() && (
+            <ButtonLink href={`/api/bookings/${id}/calendar`} prefetch={false}>
+              <Icon name="calendar" />
+              Calendar
+            </ButtonLink>
+          )}
+        </>
       }
     >
+      {(await hasNews(me.id, `/bookings/${id}`)) && <Seen href={`/bookings/${id}`} />}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid content-start">
           {(design || tryOn) && (

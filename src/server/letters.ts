@@ -1,10 +1,12 @@
 import type { BookingStatus } from '@prisma/client';
 import { placements } from '@/lib/labels';
 import { placeOf, sayDay, sayTime, sayWhen } from '@/lib/dates';
+import { nameOf } from '@/lib/people';
 import { money } from '@/lib/places';
 import { db } from './db';
 import { env } from './env';
 import { sendMail } from './mail';
+import type { Me } from './session';
 
 const read = (id: string) =>
   db.booking.findUnique({
@@ -34,7 +36,7 @@ const what = ({ design, widthCm, placement }: Read) =>
 const letter = (...parts: (string | false | null | undefined)[]) =>
   parts.filter(Boolean).join('\n\n');
 
-const link = (id: string) => new URL(`/bookings/${id}`, env().APP_URL).href;
+const link = (path: string) => new URL(path, env().APP_URL).href;
 
 export async function sayRequested(id: string) {
   const booking = await read(id);
@@ -46,7 +48,7 @@ export async function sayRequested(id: string) {
       at(booking),
       what(booking),
       booking.idea,
-      `The time is held until ${sayWhen(booking.holdUntil, booking.timeZone)}. Say yes or no here:\n${link(id)}`,
+      `The time is held until ${sayWhen(booking.holdUntil, booking.timeZone)}. Say yes or no here:\n${link(`/bookings/${id}`)}`,
     ),
   });
 }
@@ -85,7 +87,17 @@ export async function sayMoved(
       to === 'CONFIRMED' && price != null && `Price: ${money(price, currency)}`,
       note && `${who} writes:\n${note}`,
       to === 'COMPLETED' && 'If you like, leave a few words for the next person.',
-      link(id),
+      link(`/bookings/${id}`),
     ),
+  });
+}
+
+export async function sayWritten(to: string, from: Me, body: string) {
+  const reader = await db.user.findUnique({ where: { id: to }, select: { email: true } });
+  if (!reader) return;
+  await sendMail({
+    to: reader.email,
+    subject: `${nameOf(from)} wrote to you`,
+    text: letter(body, `Answer here:\n${link(`/messages/${from.username}`)}`),
   });
 }

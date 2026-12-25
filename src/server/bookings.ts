@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { addDays, dayIn, MINUTE, weekdayOf, type Day } from '@/lib/clock';
 import { sayWhen } from '@/lib/dates';
 import { estimate, sitting } from '@/lib/estimate';
+import { nameOf } from '@/lib/people';
 import type { bookingFields, bookingStep, jobFields } from '@/lib/schemas';
 import { freeSlots, isFree } from '@/lib/slots';
 import { db, violates, type Tx } from './db';
@@ -211,7 +212,7 @@ export async function book(me: Me, ask: z.output<typeof bookingFields>) {
       const booking = await tx.booking.create({
         data: {
           clientId: me.id,
-          clientName: me.name ?? me.username!,
+          clientName: nameOf(me),
           artistId: artist.id,
           shopId: shop?.id,
           designId: plan.design?.id,
@@ -237,7 +238,7 @@ export async function book(me: Me, ask: z.output<typeof bookingFields>) {
         artist.userId,
         {
           kind: 'BOOKING',
-          text: `${me.name ?? me.username} asks for ${sayWhen(startsAt, artist.timeZone)}`,
+          text: `${nameOf(me)} asks for ${sayWhen(startsAt, artist.timeZone)}`,
           href: `/bookings/${booking.id}`,
         },
         tx,

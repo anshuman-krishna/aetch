@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { Client } from 'pg';
 
 export const port = Number(process.env.PORT ?? 3000);
@@ -31,8 +31,21 @@ export async function letterTo(address: string): Promise<string> {
   return text;
 }
 
+/** Signs a browser in as somebody from the seed. */
+export async function signIn(context: BrowserContext, username: string) {
+  const token = randomBytes(24).toString('hex');
+  const digest = createHash('sha256').update(token).digest('hex');
+  await sql(
+    `INSERT INTO "Session" ("id", "sessionToken", "userId", "expires", "twoFactorAt")
+     SELECT 'c' || substr(md5(random()::text), 1, 24), $1, "id", now() + interval '1 day', now()
+     FROM "User" WHERE "username" = $2`,
+    [digest, username],
+  );
+  await context.addCookies([{ name: 'aetch', value: token, domain: 'localhost', path: '/' }]);
+}
+
 interface Fixtures {
-  /** Signs this browser in as somebody from the seed. */
+  /** Makes this browser somebody from the seed. */
   be: (username: string) => Promise<void>;
   /** Fails the test when the page logged an error or the content policy blocked something. */
   quiet: void;
@@ -40,17 +53,7 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   be: async ({ context }, provide) => {
-    await provide(async (username) => {
-      const token = randomBytes(24).toString('hex');
-      const digest = createHash('sha256').update(token).digest('hex');
-      await sql(
-        `INSERT INTO "Session" ("id", "sessionToken", "userId", "expires", "twoFactorAt")
-         SELECT 'c' || substr(md5(random()::text), 1, 24), $1, "id", now() + interval '1 day', now()
-         FROM "User" WHERE "username" = $2`,
-        [digest, username],
-      );
-      await context.addCookies([{ name: 'aetch', value: token, domain: 'localhost', path: '/' }]);
-    });
+    await provide((username) => signIn(context, username));
   },
   quiet: [
     async ({ page }, provide) => {

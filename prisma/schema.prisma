@@ -467,6 +467,8 @@ model ConversationMember {
   conversationId String
   userId         String
   lastReadAt     DateTime?
+  /// when the last letter about this thread went out to them
+  toldAt         DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)

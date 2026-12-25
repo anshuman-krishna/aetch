@@ -46,7 +46,7 @@ export function BookingList({
               ? artist.name
               : clientName;
         return (
-          <li key={id} className={clsx('relative flex hover:bg-plate/50', over && 'text-soft')}>
+          <li key={id} className={clsx('relative flex hover:bg-wall', over && 'text-soft')}>
             <p className="grid w-20 shrink-0 content-center justify-items-center border-r border-hair py-3 sm:w-28">
               <span className="caps">{part(startsAt, timeZone, { weekday: 'short' })}</span>
               <span className="text-3xl leading-none font-semibold tabular-nums">

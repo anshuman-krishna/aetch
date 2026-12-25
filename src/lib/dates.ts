@@ -22,6 +22,17 @@ export const sayDay = (at: Date, zone: string) =>
     '',
   );
 
+/** How long ago in a few letters, and the date once that says more. */
+export function ago(at: Date): string {
+  const minutes = Math.floor((Date.now() - at.getTime()) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
+  const days = Math.floor(minutes / 1440);
+  if (days < 7) return days === 1 ? 'a day ago' : `${days} days ago`;
+  return say('UTC', { day: 'numeric', month: 'long', year: yearIn(at, 'UTC') })(at);
+}
+
 /** Tuesday 29 December, 10:00 */
 export const sayWhen = (at: Date, zone: string) => `${sayDay(at, zone)}, ${sayTime(at, zone)}`;
 

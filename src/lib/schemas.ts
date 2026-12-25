@@ -10,6 +10,11 @@ const line = (max: number) => z.string().trim().max(max);
 
 export const byId = z.object({ id: z.cuid() });
 
+export const username = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9_-]{2,29}$/, 'use 3 to 30 letters, numbers, - or _');
+export const byUsername = z.object({ username });
+
 /** A site somebody wants linked: http(s) only, since anything else could run when clicked. */
 export const website = z.url({ protocol: /^https?$/, error: 'start it with https://' }).max(200);
 

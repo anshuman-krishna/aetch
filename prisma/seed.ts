@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { drawings } from '../src/flash-art';
 import { random, toSvg } from '../src/flash-art/kit';
 import { addDays, dayIn, instantOf, MINUTE, weekdayOf } from '../src/lib/clock';
+import { sayWhen } from '../src/lib/dates';
 import { slugify } from '../src/lib/slug';
 import { planFor } from '../src/server/bookings';
 import { db } from '../src/server/db';
@@ -12,6 +13,7 @@ import { bookings } from './seed/bookings';
 import { designs } from './seed/designs';
 import { finished, photograph } from './seed/finished';
 import { artists, clients, shops } from './seed/people';
+import { threads } from './seed/threads';
 
 const DAY = 86_400_000;
 // the same world every time, counted back from today
@@ -215,7 +217,8 @@ async function appointments() {
       ...(status === 'REQUESTED' ? [] : [status === 'COMPLETED' ? 'CONFIRMED' : status]),
       ...(status === 'COMPLETED' ? [status] : []),
     ] as const;
-    await db.booking.create({
+    const name = clients.find((person) => person.username === client)!.name;
+    const { id } = await db.booking.create({
       data: {
         ...facts,
         status,
@@ -225,7 +228,7 @@ async function appointments() {
         createdAt: asked,
         holdUntil: new Date(asked.getTime() + 3 * DAY),
         clientId: idOf.get(client)!,
-        clientName: clients.find((person) => person.username === client)!.name,
+        clientName: name,
         artistId: artist.id,
         shopId: artist.memberships[0]?.shopId,
         designId: design?.id,
@@ -258,6 +261,59 @@ async function appointments() {
         }),
       },
     });
+
+    // what the bell says about it. whatever has been answered has been seen
+    const when = sayWhen(startsAt, artist.timeZone);
+    const about = { kind: 'BOOKING', href: `/bookings/${id}` } as const;
+    await db.notification.create({
+      data: {
+        ...about,
+        userId: artist.userId,
+        text: `${name} asks for ${when}`,
+        createdAt: asked,
+        readAt: status === 'REQUESTED' ? null : answered,
+      },
+    });
+    const said = { CONFIRMED: 'said yes to', DECLINED: 'said no to' }[status as string];
+    if (said)
+      await db.notification.create({
+        data: {
+          ...about,
+          userId: idOf.get(client)!,
+          text: `${artist.name} ${said} ${when}`,
+          createdAt: answered,
+        },
+      });
+  }
+}
+
+async function conversations() {
+  for (const { between, said, waiting } of threads) {
+    const at = (hours: number) => ago(hours / 24);
+    const last = at(said.at(-1)![1]);
+    await db.conversation.create({
+      data: {
+        pair: between
+          .map((username) => idOf.get(username)!)
+          .sort()
+          .join(' '),
+        lastMessageAt: last,
+        members: {
+          create: between.map((username) => ({
+            userId: idOf.get(username)!,
+            lastReadAt:
+              username === waiting ? at(said.findLast(([who]) => who === username)![1]) : last,
+          })),
+        },
+        messages: {
+          create: said.map(([who, hours, body]) => ({
+            senderId: idOf.get(who)!,
+            body,
+            createdAt: at(hours),
+          })),
+        },
+      },
+    });
   }
 }
 
@@ -277,6 +333,7 @@ async function seed() {
   await finishedWork();
   await interest();
   await appointments();
+  await conversations();
   console.log(
     `  ${idOf.size} people, ${shops.length} shops. sign in as any of them at /sign-in/dev`,
   );

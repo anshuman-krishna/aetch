@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/people';
 import { byId, reviewFields } from '@/lib/schemas';
 import { db, isUniqueClash } from '@/server/db';
 import { notify } from '@/server/notices';
@@ -24,7 +25,7 @@ export const POST = route(
           artist.userId,
           {
             kind: 'REVIEW',
-            text: `${me.name ?? me.username} left you ${body.rating} of 5`,
+            text: `${nameOf(me)} left you ${body.rating} of 5`,
             href: `/artists/${artist.slug}#reviews`,
           },
           tx,

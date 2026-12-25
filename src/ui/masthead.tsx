@@ -1,8 +1,11 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { newsFor } from '@/server/live';
 import { viewer } from '@/server/viewer';
 import { Avatar } from './avatar';
 import { ButtonLink } from './button';
+import { Icon, type IconName } from './icons';
+import { Live } from './live';
 import { NavLink } from './nav-link';
 import { Popover } from './popover';
 import { ThemeSwitch, type Theme } from './theme-switch';
@@ -14,8 +17,40 @@ const places = [
   ['/shops', 'Shops'],
 ];
 
+/** One of the two things that may be waiting for somebody. */
+function Waiting({
+  href,
+  icon,
+  label,
+  count,
+}: {
+  href: string;
+  icon: IconName;
+  label: string;
+  count: number;
+}) {
+  return (
+    <NavLink href={href} className="relative grid size-10 place-items-center">
+      <Icon name={icon} className="size-6" />
+      <span className="sr-only">
+        {label}
+        {count > 0 && `, ${count} new`}
+      </span>
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute top-0 right-0 min-w-4.5 bg-red px-1 text-center text-xs/4.5 font-bold text-paper"
+        >
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </NavLink>
+  );
+}
+
 export async function Masthead() {
   const me = await viewer();
+  const news = me?.username ? await newsFor(me.id) : null;
   const own = [
     ['/pinned', 'Pinned'],
     ['/try-on/kept', 'Tried on'],
@@ -59,6 +94,13 @@ export async function Masthead() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          {news && (
+            <>
+              <Live mark={news.mark} />
+              <Waiting href="/messages" icon="mail" label="Messages" count={news.messages} />
+              <Waiting href="/notices" icon="bell" label="News" count={news.notices} />
+            </>
+          )}
           {me ? (
             <Popover
               button={

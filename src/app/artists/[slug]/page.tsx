@@ -177,11 +177,14 @@ export default async function Artist({ params, searchParams }: Props) {
         me?.id === user.id ? (
           <ButtonLink href="/studio/profile">Edit your page</ButtonLink>
         ) : (
-          artist.takingBookings && (
-            <ButtonLink href={`/artists/${slug}/book`} look="solid">
-              Book a time
-            </ButtonLink>
-          )
+          <>
+            <ButtonLink href={`/messages/${user.username}`}>Write to them</ButtonLink>
+            {artist.takingBookings && (
+              <ButtonLink href={`/artists/${slug}/book`} look="solid">
+                Book a time
+              </ButtonLink>
+            )}
+          </>
         )
       }
     >

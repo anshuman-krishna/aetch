@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { keysOf, styles } from '@/lib/labels';
 import { safeNext } from '@/lib/next-path';
+import { username } from '@/lib/schemas';
 import { db, isUniqueClash } from '@/server/db';
 import { HttpError, route } from '@/server/route';
 
@@ -11,7 +12,7 @@ const body = z.object({
   username: z
     .string({ error: 'pick a username' })
     .toLowerCase()
-    .regex(/^[a-z0-9][a-z0-9_-]{2,29}$/, 'use 3 to 30 letters, numbers, - or _')
+    .pipe(username)
     .refine((name) => !RESERVED.includes(name), 'that name is kept free'),
   name: z.string({ error: 'what should people call you?' }).max(80),
   bio: z.string().max(500).nullish(),

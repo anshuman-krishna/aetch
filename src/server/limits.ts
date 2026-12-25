@@ -8,6 +8,7 @@ const rules = {
   write: [60, 60],
   upload: [20, 600],
   message: [30, 60],
+  hello: [10, 3600],
   booking: [10, 3600],
   report: [10, 3600],
   invite: [20, 3600],
