@@ -32,7 +32,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   artist        Artist?
-  shops         Shop[]
+  shop          Shop?
   pins          Pin[]
   tryOns        TryOn[]
   bookings      Booking[]
@@ -202,7 +202,7 @@ model Shop {
   email       String?
   website     String?
   verified    Boolean  @default(false)
-  ownerId     String
+  ownerId     String   @unique
   createdAt   DateTime @default(now())
 
   owner    User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -210,7 +210,6 @@ model Shop {
   bookings Booking[]
 
   @@index([city])
-  @@index([ownerId])
 }
 
 enum ShopRole {

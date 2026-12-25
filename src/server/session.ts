@@ -62,18 +62,17 @@ export async function sessionFrom(cookies: string | null): Promise<Me | null> {
           suspendedAt: true,
           totpEnabledAt: true,
           artist: { select: { id: true, slug: true } },
-          shops: { select: { id: true, slug: true }, orderBy: { createdAt: 'asc' }, take: 1 },
+          shop: { select: { id: true, slug: true } },
         },
       },
     },
   });
   if (!session) return null;
-  const { shops, suspendedAt, totpEnabledAt, ...user } = session.user;
+  const { suspendedAt, totpEnabledAt, ...user } = session.user;
   if (session.expires <= new Date() || suspendedAt) return null;
   return {
     ...user,
     sessionId: session.id,
-    shop: shops[0] ?? null,
     twoFactor: !totpEnabledAt ? 'off' : session.twoFactorAt ? 'passed' : 'needed',
   };
 }

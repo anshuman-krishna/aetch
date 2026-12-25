@@ -10,6 +10,8 @@ import { ThemeSwitch, type Theme } from './theme-switch';
 const places = [
   ['/flash', 'Flash'],
   ['/try-on', 'Try on'],
+  ['/artists', 'Artists'],
+  ['/shops', 'Shops'],
 ];
 
 export async function Masthead() {
@@ -18,6 +20,7 @@ export async function Masthead() {
     ['/pinned', 'Pinned'],
     ['/try-on/kept', 'Tried on'],
     me?.artist ? ['/studio/flash', 'Your flash'] : ['/welcome/artist', 'Open an artist page'],
+    ...(me?.shop ? [['/studio/shop', 'Your shop']] : []),
     ['/settings', 'Settings'],
   ];
   const theme = ((await cookies()).get('theme')?.value ?? 'system') as Theme;

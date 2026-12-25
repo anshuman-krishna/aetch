@@ -59,6 +59,12 @@ export const shopRoles: Record<ShopRole, string> = {
   APPRENTICE: 'Apprentice',
 };
 
+/** The same labels for the middle of a sentence. */
+export const lower = <K extends string>(list: Record<K, string>) =>
+  Object.fromEntries(
+    Object.entries<string>(list).map(([key, label]) => [key, label.toLowerCase()]),
+  ) as Record<K, string>;
+
 /** The keys of one of the lists above, typed, for schemas and loops. */
 export const keysOf = <K extends string>(list: Record<K, string>) =>
   Object.keys(list) as [K, ...K[]];

@@ -36,6 +36,16 @@ test('stencils can be seen without a mouse', async ({ page }) => {
   await expect(koi).toHaveCSS('opacity', '1');
 });
 
+test('the wall asks for nothing that is not there', async ({ page }) => {
+  const answers: string[] = [];
+  page.on('response', (res) => answers.push(`${res.status()} ${new URL(res.url()).pathname}`));
+  await page.goto('/flash');
+  // links are fetched ahead of time as soon as they can be seen
+  await expect.poll(() => answers.filter((one) => one.includes(' /artists/'))).not.toEqual([]);
+  await page.waitForLoadState('networkidle');
+  expect(answers.filter((one) => !/^[23]/.test(one))).toEqual([]);
+});
+
 test('the wall goes on over several sheets', async ({ page }) => {
   await page.goto('/flash');
   await page.getByRole('link', { name: 'Next' }).click();

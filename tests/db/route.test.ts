@@ -9,13 +9,13 @@ describe('who may call', () => {
 
   beforeAll(async () => {
     const styled = { create: { name: 'Ink', slug: 'ink' } };
-    const shops = { create: { name: 'Shop', slug: 'shop', city: 'Lisbon', country: 'Portugal' } };
+    const shop = { create: { name: 'Shop', slug: 'shop', city: 'Lisbon', country: 'Portugal' } };
     const on = { totpEnabledAt: new Date() };
     as.newcomer = await signedIn(await aPerson({ username: null }));
     as.member = await signedIn(await aPerson());
     as.owesCode = await signedIn(await aPerson({ ...on, isAdmin: true }));
     as.artist = await signedIn(await aPerson({ artist: styled }));
-    as.owner = await signedIn(await aPerson({ shops }));
+    as.owner = await signedIn(await aPerson({ shop }));
     as.adminNoCode = await signedIn(await aPerson({ isAdmin: true }));
     as.admin = await signedIn(await aPerson({ ...on, isAdmin: true }), { twoFactorAt: new Date() });
     as.suspended = await signedIn(await aPerson({ suspendedAt: new Date() }));

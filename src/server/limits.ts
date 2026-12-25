@@ -10,6 +10,7 @@ const rules = {
   message: [30, 60],
   booking: [10, 3600],
   report: [10, 3600],
+  invite: [20, 3600],
   mail: [5, 900],
   signIn: [20, 900],
   code: [6, 900],

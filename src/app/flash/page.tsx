@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { lower, palettes, placements, styles } from '@/lib/labels';
 import { findDesigns, PER_SHEET, pinnedBy, sorts, wallFilters } from '@/server/flash';
 import { viewer } from '@/server/viewer';
 import { ButtonLink } from '@/ui/button';
+import { FilterForm, Pick } from '@/ui/filter-form';
 import { Page } from '@/ui/page';
 import { PlateWall } from '@/ui/plate';
 import { SheetsNav } from '@/ui/sheets-nav';
-import { Filters } from './filters';
 
 export const metadata: Metadata = {
   title: 'Flash',
@@ -43,7 +44,42 @@ export default async function Flash({
         )
       }
     >
-      <Filters now={{ kind, style, placement, palette, sort, q }} sorts={sorts} />
+      <FilterForm
+        to="/flash"
+        now={{ kind, style, placement, palette, sort, q }}
+        usual={{ kind: 'flash', sort: 'latest' }}
+        find={{ label: 'Search titles, notes and artists', example: 'A rose, a name…' }}
+      >
+        Show me
+        <Pick
+          name="kind"
+          label="Drawings or finished work"
+          value={kind}
+          options={{ flash: 'drawings', work: 'finished tattoos' }}
+        />
+        in
+        <Pick name="style" label="Style" value={style} options={lower(styles)} any="any style" />
+        for
+        <Pick
+          name="placement"
+          label="Where on the body"
+          value={placement}
+          options={lower(placements)}
+          any="any place"
+        />
+        in
+        <span className="whitespace-nowrap">
+          <Pick
+            name="palette"
+            label="Ink"
+            value={palette}
+            options={lower(palettes)}
+            any="any ink"
+          />
+          ,
+        </span>
+        <Pick name="sort" label="Order" value={sort} options={sorts} />
+      </FilterForm>
       {designs.length ? (
         <PlateWall designs={designs} pins={pins} signedIn={!!me} />
       ) : (

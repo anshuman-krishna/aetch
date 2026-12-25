@@ -12,7 +12,7 @@ export default async function DevSignIn({
   const next = safeNext((await searchParams).next);
   const people = await db.user.findMany({
     where: { username: { not: null } },
-    include: { artist: { select: { city: true } }, shops: { select: { name: true } } },
+    include: { artist: { select: { city: true } }, shop: { select: { name: true } } },
     orderBy: [{ isAdmin: 'desc' }, { createdAt: 'asc' }],
     take: 60,
   });
@@ -23,7 +23,7 @@ export default async function DevSignIn({
       note="Everybody here is made up. This page does not exist in a production build."
     >
       <ul>
-        {people.map(({ id, name, username, isAdmin, artist, shops }) => (
+        {people.map(({ id, name, username, isAdmin, artist, shop }) => (
           <li
             key={id}
             className="flex items-center justify-between gap-4 border-b border-hair px-4 py-3 last:border-0 sm:px-6"
@@ -35,7 +35,7 @@ export default async function DevSignIn({
                 {[
                   isAdmin && 'keeps the site clean',
                   artist && `tattoos${artist.city ? ` in ${artist.city}` : ''}`,
-                  shops[0] && `runs ${shops[0].name}`,
+                  shop && `runs ${shop.name}`,
                 ]
                   .filter(Boolean)
                   .join(', ') || 'looking for a tattoo'}

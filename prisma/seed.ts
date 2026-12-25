@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import type { Placement } from '@prisma/client';
 import sharp from 'sharp';
 import { drawings } from '../src/flash-art';
 import { random, toSvg } from '../src/flash-art/kit';
@@ -6,6 +7,7 @@ import { slugify } from '../src/lib/slug';
 import { db } from '../src/server/db';
 import { keepPicture } from '../src/server/pictures';
 import { designs } from './seed/designs';
+import { finished, photograph } from './seed/finished';
 import { artists, clients, shops } from './seed/people';
 
 const DAY = 86_400_000;
@@ -105,6 +107,32 @@ async function wall() {
   }
 }
 
+/** Photos of finished tattoos, made with the same maths as the try-on. */
+async function finishedWork() {
+  for (const [username, pieces] of Object.entries(finished))
+    for (const piece of pieces) {
+      const { picture, flash } = await photograph(username, piece);
+      const { key, width, height } = await keepPicture('designs', picture);
+      await db.design.create({
+        data: {
+          kind: 'WORK',
+          title: piece.title,
+          slug: slugify(piece.title),
+          notes: piece.notes,
+          styles: flash.styles,
+          palette: flash.palette,
+          detail: flash.detail,
+          placement: { arm: 'FOREARM', leg: 'CALF', back: 'BACK' }[piece.shape] as Placement,
+          imageKey: key,
+          width,
+          height,
+          artistId: await artistId(username),
+          createdAt: ago(2 + next() * 60),
+        },
+      });
+    }
+}
+
 async function interest() {
   const hung = await db.design.findMany({ include: { artist: true } });
   for (const design of hung) {
@@ -164,6 +192,7 @@ async function seed() {
   await people();
   await studios();
   await wall();
+  await finishedWork();
   await interest();
   console.log(
     `  ${idOf.size} people, ${shops.length} shops. sign in as any of them at /sign-in/dev`,

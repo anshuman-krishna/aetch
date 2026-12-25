@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { details, keysOf, palettes, placements, styles } from './labels';
+import { readSpot } from './map';
 import { isTimeZone } from './places';
 
 /** Shapes that more than one route takes. */
@@ -44,4 +45,28 @@ export const artistFields = z.object({
     .nullish(),
   noticeHours: z.number().int().min(0).max(720).default(24),
   takingBookings: z.boolean().default(true),
+});
+
+export const shopFields = z.object({
+  name: z.string({ error: 'what is it called?' }).trim().min(2).max(80),
+  description: line(2000).nullish(),
+  street: line(120).nullish(),
+  postcode: line(20).nullish(),
+  city: z.string({ error: 'which city?' }).trim().min(1).max(80),
+  region: line(80).nullish(),
+  country: z.string({ error: 'which country?' }).trim().min(1).max(80),
+  /** where the pin goes: two numbers, or a link to a map that has them in it */
+  spot: z
+    .string()
+    .max(500)
+    .transform(readSpot)
+    .refine((spot) => spot, 'that is not a place. try 38.7139, -9.1334')
+    .nullish(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[\d ().-]{5,30}$/, 'that is not a phone number')
+    .nullish(),
+  email: z.email('that is not a mail address').max(200).nullish(),
+  website: website.nullish(),
 });
