@@ -4,12 +4,14 @@ import { onTheWall } from '@/server/flash';
 import { notFound, route } from '@/server/route';
 
 /** The count moves by what really changed, so pinning twice or from two tabs counts once. */
-const changeBy = async (tx: Tx, id: string, changed: number) =>
-  tx.design.update({
+const changeBy = async (tx: Tx, id: string, changed: number) => {
+  const { pinCount } = await tx.design.update({
     where: { id },
     data: { pinCount: { increment: changed } },
     select: { pinCount: true },
   });
+  return { count: pinCount };
+};
 
 export const PUT = route({ who: 'member', params: byId }, async ({ me, params: { id } }) => {
   if (!(await db.design.count({ where: { id, ...onTheWall } }))) throw notFound('that drawing');

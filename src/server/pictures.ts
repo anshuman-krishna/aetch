@@ -99,7 +99,7 @@ async function stencilOf(bytes: Uint8Array): Promise<Buffer> {
 /** Removes every size of a picture. The row that pointed at it is already gone. */
 export async function dropPicture(key: string | null | undefined): Promise<void> {
   const kind = key?.split('/')[0] as Kind | undefined;
-  if (!key || !kind || !(kind in kinds)) return;
+  if (!key || !kind || !Object.hasOwn(kinds, kind)) return;
   const results = await Promise.allSettled(
     kinds[kind].map((size) => discard(`${key}/${size}.webp`)),
   );

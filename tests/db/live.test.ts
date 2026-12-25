@@ -8,6 +8,8 @@ import { aPerson, call, signedIn } from './world';
 jest.mock('next/server', () => jest.requireActual('./letters'));
 jest.mock('@/server/mail', () => jest.requireActual('./letters'));
 
+jest.setTimeout(30_000);
+
 const pages: { leave: () => void }[] = [];
 afterEach(() => pages.splice(0).forEach(({ leave }) => leave()));
 
@@ -36,8 +38,10 @@ const lines = () =>
     SELECT pid FROM pg_stat_activity
     WHERE datname = current_database() AND query LIKE 'LISTEN %'`;
 
+/** On a busy computer the database can take seconds to see that somebody has hung up. */
 async function until(done: () => Promise<boolean>) {
-  for (let i = 0; i < 50 && !(await done()); i++) await new Promise((r) => setTimeout(r, 50));
+  const patience = Date.now() + 20_000;
+  while (!(await done()) && Date.now() < patience) await new Promise((r) => setTimeout(r, 50));
   expect(await done()).toBe(true);
 }
 

@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import type { Placement } from '@prisma/client';
 import sharp from 'sharp';
-import { drawings } from '../src/flash-art';
+import { drawings, type DrawingName } from '../src/flash-art';
 import { random, toSvg } from '../src/flash-art/kit';
 import { addDays, dayIn, instantOf, MINUTE, weekdayOf } from '../src/lib/clock';
 import { sayWhen } from '../src/lib/dates';
@@ -13,6 +13,7 @@ import { bookings } from './seed/bookings';
 import { designs } from './seed/designs';
 import { finished, photograph } from './seed/finished';
 import { artists, clients, shops } from './seed/people';
+import { posts } from './seed/posts';
 import { threads } from './seed/threads';
 
 const DAY = 86_400_000;
@@ -82,6 +83,12 @@ async function studios() {
     });
 }
 
+const printOf = (drawing: DrawingName) =>
+  sharp(Buffer.from(toSvg(drawings[drawing](), '#ffffff')))
+    .resize({ width: 1600, height: 1600, fit: 'inside' })
+    .png()
+    .toBuffer();
+
 /** Hangs one drawing of every artist after another, so the newest row is not all by one person. */
 async function wall() {
   const longest = Math.max(...Object.values(designs).map((list) => list.length));
@@ -92,11 +99,7 @@ async function wall() {
   ).flat();
 
   for (const [i, { username, drawing, ...design }] of inTurn.entries()) {
-    const png = await sharp(Buffer.from(toSvg(drawings[drawing](), '#ffffff')))
-      .resize({ width: 1600, height: 1600, fit: 'inside' })
-      .png()
-      .toBuffer();
-    const { key, width, height } = await keepPicture('designs', png);
+    const { key, width, height } = await keepPicture('designs', await printOf(drawing));
     await db.design.create({
       data: {
         ...design,
@@ -317,6 +320,82 @@ async function conversations() {
   }
 }
 
+const names = new Map([...clients, ...artists].map(({ username, name }) => [username, name]));
+
+/** What people put up on the wall, and what the others had to say about it. */
+async function talk() {
+  for (const {
+    author,
+    days,
+    tags,
+    design: title,
+    photo,
+    alt,
+    link,
+    comments = [],
+    ...post
+  } of posts) {
+    const [owner, flash] =
+      Object.entries(designs)
+        .map(([username, list]) => [username, list.find((one) => one.title === title)] as const)
+        .find(([, one]) => one) ?? [];
+    const drawn = flash && (await db.design.findFirstOrThrow({ where: { title, kind: 'FLASH' } }));
+    const picture =
+      owner && photo
+        ? (await photograph(owner, { ...photo, of: title!, title: title! })).picture
+        : flash && (await printOf(flash.drawing));
+    const kept = picture && (await keepPicture('posts', picture));
+    const fans = some([...idOf], 0.15 + next() * 0.5).filter(([username]) => username !== author);
+    const said = comments.map(([who, body], i) => ({ who, body, at: ago(days - (i + 1) * 0.3) }));
+    if (link) await db.linkPreview.createMany({ data: link, skipDuplicates: true });
+    const { id } = await db.post.create({
+      data: {
+        ...post,
+        tags,
+        authorId: idOf.get(author)!,
+        createdAt: ago(days),
+        designId: drawn?.id,
+        imageKey: kept?.key,
+        imageWidth: kept?.width,
+        imageHeight: kept?.height,
+        imageAlt: alt,
+        linkUrl: link?.url,
+        likeCount: fans.length,
+        likes: { create: fans.map(([, userId]) => ({ userId })) },
+        commentCount: said.length,
+        comments: {
+          create: said.map(({ who, body, at }) => ({
+            authorId: idOf.get(who)!,
+            body,
+            createdAt: at,
+          })),
+        },
+      },
+    });
+    await db.notification.createMany({
+      data: said
+        .filter(({ who }) => who !== author)
+        .map(({ who, body, at }) => ({
+          userId: idOf.get(author)!,
+          kind: 'COMMENT',
+          text: `${names.get(who)} on your post: ${body}`,
+          href: `/wall/${id}`,
+          createdAt: at,
+          readAt: days > 6 ? at : null,
+        })),
+    });
+  }
+
+  const drawsHere = new Set(artists.map(({ username }) => username));
+  await db.follow.createMany({
+    data: [...idOf].flatMap(([username, followerId]) =>
+      [...idOf]
+        .filter(([other]) => other !== username && next() < (drawsHere.has(other) ? 0.5 : 0.2))
+        .map(([, followingId]) => ({ followerId, followingId })),
+    ),
+  });
+}
+
 async function seed() {
   const { values } = parseArgs({ options: { force: { type: 'boolean' } }, strict: false });
   if (process.env.NODE_ENV === 'production' && !values.force)
@@ -334,6 +413,7 @@ async function seed() {
   await interest();
   await appointments();
   await conversations();
+  await talk();
   console.log(
     `  ${idOf.size} people, ${shops.length} shops. sign in as any of them at /sign-in/dev`,
   );

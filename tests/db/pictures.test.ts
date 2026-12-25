@@ -1,19 +1,12 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import sharp from 'sharp';
 import { GET } from '@/app/files/[kind]/[id]/[size]/route';
 import { db } from '@/server/db';
 import { dropPicture, keepPicture, sniff, type Kind } from '@/server/pictures';
 import { load, store } from '@/server/storage';
+import { ownFolder } from './uploads';
 import { aPerson, call, signedIn } from './world';
 
-let dir: string;
-beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'aetch-pictures-'));
-  process.env.STORAGE_DIR = dir;
-});
-afterAll(() => rm(dir, { recursive: true, force: true }));
+ownFolder();
 
 const paper = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: '#ffffff' } });

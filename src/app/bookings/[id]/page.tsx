@@ -146,6 +146,11 @@ export default async function Booking({ params }: { params: Promise<{ id: string
               Calendar
             </ButtonLink>
           )}
+          {side && status === 'COMPLETED' && (
+            <ButtonLink href={design ? `/wall/new?design=${design.slug}` : '/wall/new'}>
+              Put it on the wall
+            </ButtonLink>
+          )}
         </>
       }
     >

@@ -8,12 +8,13 @@ import { details, palettes, placements, styles } from '@/lib/labels';
 import { db } from '@/server/db';
 import { alike, countVisit, isTaken, onTheWall, pinnedBy, plateFields } from '@/server/flash';
 import { clientAddress } from '@/server/limits';
+import { myLikes, showing } from '@/server/posts';
 import { viewer } from '@/server/viewer';
 import { ButtonLink } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { Page } from '@/ui/page';
-import { PinButton } from '@/ui/pin-button';
-import { PlateWall } from '@/ui/plate';
+import { PinButton, PlateWall } from '@/ui/plate';
+import { PostWall } from '@/ui/post';
 import { PlateView } from './plate-view';
 import { SheetMenu } from './sheet-menu';
 
@@ -66,7 +67,7 @@ export default async function Design({ params }: Props) {
     after(() => countVisit({ id }, who, 'views'));
   }
 
-  const [byThem, others, sheets] = await Promise.all([
+  const [byThem, others, seen, sheets] = await Promise.all([
     db.design.findMany({
       where: { artistId: design.artistId, id: { not: id }, kind },
       select: plateFields,
@@ -74,6 +75,7 @@ export default async function Design({ params }: Props) {
       take: 6,
     }),
     alike(design),
+    showing(id),
     me
       ? db.sheet.findMany({
           where: { ownerId: me.id },
@@ -134,14 +136,7 @@ export default async function Design({ params }: Props) {
               </ButtonLink>
             )}
             <div className="flex flex-wrap gap-2">
-              <PinButton
-                wide
-                designId={id}
-                title={title}
-                count={design.pinCount}
-                pinned={pins.has(id)}
-                signedIn={!!me}
-              />
+              <PinButton wide design={design} on={pins.has(id)} signedIn={!!me} />
               {me && (
                 <SheetMenu
                   designId={id}
@@ -164,6 +159,14 @@ export default async function Design({ params }: Props) {
           </dl>
         </div>
       </div>
+      {seen.posts.length > 0 && (
+        <section aria-labelledby="seen" className="border-t border-ink">
+          <h2 id="seen" className="border-b border-hair px-4 py-3 text-xl font-semibold sm:px-6">
+            On the wall
+          </h2>
+          <PostWall posts={seen.posts} likes={await myLikes(me, seen.posts)} signedIn={!!me} />
+        </section>
+      )}
       {byThem.length > 0 && (
         <section aria-labelledby="by-them" className="border-t border-ink">
           <h2 id="by-them" className="border-b border-hair px-4 py-3 text-xl font-semibold sm:px-6">

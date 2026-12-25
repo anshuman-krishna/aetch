@@ -15,6 +15,8 @@ import { ButtonLink } from '@/ui/button';
 import { Page } from '@/ui/page';
 import { PlateWall } from '@/ui/plate';
 import { SheetsNav } from '@/ui/sheets-nav';
+import { Tabs } from '@/ui/tabs';
+import { Toggle } from '@/ui/toggle';
 import { Verified } from '@/ui/verified';
 
 interface Props {
@@ -28,7 +30,19 @@ const find = cache((slug: string) =>
   db.artist.findFirst({
     where: { slug, user: { suspendedAt: null } },
     include: {
-      user: { select: { id: true, username: true, image: true } },
+      user: {
+        select: {
+          id: true,
+          username: true,
+          image: true,
+          _count: {
+            select: {
+              posts: true,
+              followers: { where: { follower: { suspendedAt: null } } },
+            },
+          },
+        },
+      },
       memberships: {
         where: { acceptedAt: { not: null }, shop: { owner: { suspendedAt: null } } },
         select: { role: true, shop: { select: { name: true, slug: true, city: true } } },
@@ -65,7 +79,7 @@ export default async function Artist({ params, searchParams }: Props) {
   const kind = asked.show === 'work' || !counts.has('FLASH') ? 'WORK' : 'FLASH';
   const total = counts.get(kind) ?? 0;
   const page = Math.min(500, Math.max(1, Math.trunc(Number(asked.page)) || 1));
-  const [designs, shares, similar, reviews, rating] = await Promise.all([
+  const [designs, shares, similar, followed, reviews, rating] = await Promise.all([
     db.design.findMany({
       where: { artistId: id, kind },
       select: plateFields,
@@ -75,6 +89,7 @@ export default async function Artist({ params, searchParams }: Props) {
     }),
     styleShares(id),
     similarArtists(artist),
+    me && db.follow.count({ where: { followerId: me.id, followingId: user.id } }),
     db.review.findMany({
       where: { artistId: id, author: { suspendedAt: null } },
       select: {
@@ -96,17 +111,10 @@ export default async function Artist({ params, searchParams }: Props) {
   ]);
   const pins = await pinnedBy(me, designs);
 
-  const tab = (what: 'FLASH' | 'WORK', label: string) =>
-    counts.has(what) && (
-      <Link
-        href={`/artists/${slug}${what === 'WORK' && counts.has('FLASH') ? '?show=work' : ''}`}
-        scroll={false}
-        aria-current={kind === what ? 'page' : undefined}
-        className="py-3 text-xl font-semibold text-soft hover:text-violet aria-[current]:text-ink aria-[current]:shadow-[inset_0_-3px_var(--ink)]"
-      >
-        {label} <span className="text-base font-normal tabular-nums">{counts.get(what)}</span>
-      </Link>
-    );
+  const tabs = [
+    { kind: 'FLASH', label: 'Flash', href: `/artists/${slug}` },
+    { kind: 'WORK', label: 'Finished work', href: `/artists/${slug}?show=work` },
+  ] as const;
 
   const facts: [string, React.ReactNode][] = [
     [
@@ -135,6 +143,14 @@ export default async function Artist({ params, searchParams }: Props) {
         <a href="#reviews" className="link">
           {rating._avg.rating.toFixed(1)} of 5, from {rating._count}
         </a>
+      ),
+    ],
+    [
+      'Posts',
+      user._count.posts > 0 && (
+        <Link href={`/people/${user.username}`} className="link">
+          {user._count.posts} on the wall
+        </Link>
       ),
     ],
     [
@@ -178,6 +194,16 @@ export default async function Artist({ params, searchParams }: Props) {
           <ButtonLink href="/studio/profile">Edit your page</ButtonLink>
         ) : (
           <>
+            <Toggle
+              to={`/api/people/${user.username}/follow`}
+              icon="person"
+              says={['Follow', 'Following']}
+              what={name}
+              count={user._count.followers}
+              on={!!followed}
+              signedIn={!!me}
+              wide
+            />
             <ButtonLink href={`/messages/${user.username}`}>Write to them</ButtonLink>
             {artist.takingBookings && (
               <ButtonLink href={`/artists/${slug}/book`} look="solid">
@@ -224,10 +250,18 @@ export default async function Artist({ params, searchParams }: Props) {
           </div>
         )}
       </div>
-      <nav aria-label="Their wall" className="flex gap-6 border-b border-hair px-4 sm:px-6">
-        {tab('FLASH', 'Flash')}
-        {tab('WORK', 'Finished work')}
-      </nav>
+      {total > 0 && (
+        <Tabs
+          label="Their drawings"
+          tabs={tabs
+            .filter((tab) => counts.has(tab.kind))
+            .map(({ kind: its, ...tab }) => ({
+              ...tab,
+              count: counts.get(its),
+              here: its === kind,
+            }))}
+        />
+      )}
       {designs.length ? (
         <PlateWall designs={designs} pins={pins} signedIn={!!me} />
       ) : (

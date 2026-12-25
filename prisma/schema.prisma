@@ -523,19 +523,24 @@ model Post {
   imageKey     String?
   imageWidth   Int?
   imageHeight  Int?
+  imageAlt     String?
   designId     String?
+  /// the first link in the caption, once it has been looked up
+  linkUrl      String?
   tags         String[]
   likeCount    Int      @default(0)
   commentCount Int      @default(0)
   createdAt    DateTime @default(now())
 
-  author   User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  design   Design?    @relation(fields: [designId], references: [id], onDelete: SetNull)
+  author   User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  design   Design?      @relation(fields: [designId], references: [id], onDelete: SetNull)
+  link     LinkPreview? @relation(fields: [linkUrl], references: [url], onDelete: SetNull)
   likes    PostLike[]
   comments Comment[]
 
   @@index([createdAt])
   @@index([authorId, createdAt])
+  @@index([designId])
   @@index([tags], type: Gin)
 }
 
@@ -582,8 +587,9 @@ model LinkPreview {
   url         String   @id
   title       String?
   description String?
-  site        String?
   fetchedAt   DateTime @default(now())
+
+  posts Post[]
 }
 
 // ---- conventions and guest spots

@@ -1,8 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { Prisma } from '@prisma/client';
-import sharp from 'sharp';
 import { POST as openPage, PATCH as editPage } from '@/app/api/artist/route';
 import { DELETE as takeDown, PATCH as edit } from '@/app/api/designs/[id]/route';
 import { DELETE as unpin, PUT as pin } from '@/app/api/designs/[id]/pin/route';
@@ -12,14 +8,10 @@ import { daysAgo } from '@/lib/dates';
 import { db } from '@/server/db';
 import { alike, countVisit, findDesigns, isTaken, plateFields, wallFilters } from '@/server/flash';
 import { load } from '@/server/storage';
+import { aPicture, ownFolder, upload } from './uploads';
 import { aPerson, call, signedIn } from './world';
 
-let dir: string;
-beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'aetch-flash-'));
-  process.env.STORAGE_DIR = dir;
-});
-afterAll(() => rm(dir, { recursive: true, force: true }));
+ownFolder();
 
 let n = 0;
 async function anArtist(data: Partial<Prisma.UserCreateInput> = {}) {
@@ -42,17 +34,6 @@ const aDesign = (artistId: string, data: Partial<Prisma.DesignUncheckedCreateInp
       ...data,
     },
   });
-
-const upload = (fields: object, file?: Uint8Array) => {
-  const form = new FormData();
-  form.set('fields', JSON.stringify(fields));
-  if (file) form.set('file', new Blob([file as BlobPart]));
-  return form;
-};
-const aPicture = () =>
-  sharp({ create: { width: 300, height: 200, channels: 3, background: '#fff' } })
-    .png()
-    .toBuffer();
 
 describe('the wall', () => {
   const titles = async (asked: Record<string, string>) =>
@@ -134,8 +115,8 @@ describe('pins', () => {
 
     await Promise.all([press(pin, a), press(pin, a), press(pin, a), press(pin, b)]);
     expect((await db.design.findUniqueOrThrow({ where: { id } })).pinCount).toBe(2);
-    expect((await press(unpin, a)).body).toEqual({ pinCount: 1 });
-    expect((await press(unpin, a)).body).toEqual({ pinCount: 1 });
+    expect((await press(unpin, a)).body).toEqual({ count: 1 });
+    expect((await press(unpin, a)).body).toEqual({ count: 1 });
     expect((await press(pin)).status).toBe(401);
   });
 

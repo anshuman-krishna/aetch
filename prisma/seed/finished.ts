@@ -10,7 +10,7 @@ import { start } from '../../src/tryon/placing';
 import { practice, practiceLimb, tones, type Shape } from '../../src/tryon/practice';
 import { designs } from './designs';
 
-interface Finished {
+export interface Finished {
   /** the drawing on the wall it was tattooed from */
   of: string;
   title: string;

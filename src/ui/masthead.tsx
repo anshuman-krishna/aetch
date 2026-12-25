@@ -15,6 +15,7 @@ const places = [
   ['/try-on', 'Try on'],
   ['/artists', 'Artists'],
   ['/shops', 'Shops'],
+  ['/wall', 'Wall'],
 ];
 
 /** One of the two things that may be waiting for somebody. */

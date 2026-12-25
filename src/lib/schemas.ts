@@ -79,6 +79,9 @@ export const shopFields = z.object({
 
 export const bySlug = z.object({ slug: z.string().regex(/^[a-z0-9-]{1,90}$/) });
 
+/** `?page=` as somebody may have typed it. */
+export const pageNumber = z.coerce.number().int().min(1).max(500).catch(1);
+
 const day = z.iso.date('that is not a day');
 
 /** What somebody wants done: enough to say how long it takes and roughly what it costs. */

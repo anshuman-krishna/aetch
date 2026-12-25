@@ -3,8 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { isTaken, type PlateDesign } from '@/server/flash';
-import { PinButton } from './pin-button';
 import { Taken } from './taken';
+import { Toggle } from './toggle';
 
 interface Props {
   design: PlateDesign;
@@ -13,6 +13,25 @@ interface Props {
   /** near the top of the page: do not wait until it scrolls into view */
   first?: boolean;
 }
+
+export const PinButton = ({
+  design: { id, title, pinCount },
+  ...rest
+}: {
+  design: Pick<PlateDesign, 'id' | 'title' | 'pinCount'>;
+  on: boolean;
+  signedIn: boolean;
+  wide?: boolean;
+}) => (
+  <Toggle
+    to={`/api/designs/${id}/pin`}
+    icon="pin"
+    says={['Pin', 'Pinned']}
+    what={title}
+    count={pinCount}
+    {...rest}
+  />
+);
 
 /** One drawing on the wall. Its width in the row follows from its own proportions. */
 export function Plate({ design, pinned, signedIn, first }: Props) {
@@ -53,13 +72,7 @@ export function Plate({ design, pinned, signedIn, first }: Props) {
       </Link>
       <div className="min-h-23 border-t border-hair px-3 py-2">
         <div className="float-right ml-2">
-          <PinButton
-            designId={design.id}
-            title={title}
-            count={design.pinCount}
-            pinned={pinned}
-            signedIn={signedIn}
-          />
+          <PinButton design={design} on={pinned} signedIn={signedIn} />
         </div>
         <p className="leading-tight">
           <span className="caps block text-soft">No. {number}</span>

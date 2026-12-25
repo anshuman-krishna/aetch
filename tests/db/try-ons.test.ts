@@ -1,31 +1,19 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import sharp from 'sharp';
 import { DELETE } from '@/app/api/try-ons/[id]/route';
 import { POST } from '@/app/api/try-ons/route';
 import { GET as file } from '@/app/files/[kind]/[id]/[size]/route';
 import { db } from '@/server/db';
+import { ownFolder, upload } from './uploads';
 import { aPerson, call, signedIn } from './world';
 
-let dir: string;
-beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'aetch-tryons-'));
-  process.env.STORAGE_DIR = dir;
-});
-afterAll(() => rm(dir, { recursive: true, force: true }));
+ownFolder();
 
 const anArm = () =>
   sharp({ create: { width: 80, height: 100, channels: 3, background: '#c98' } })
     .jpeg()
     .toBuffer();
 
-async function form(fields: object, picture?: Buffer) {
-  const data = new FormData();
-  data.set('fields', JSON.stringify(fields));
-  data.set('file', new Blob([new Uint8Array(picture ?? (await anArm()))]));
-  return data;
-}
+const form = async (fields: object, picture?: Buffer) => upload(fields, picture ?? (await anArm()));
 
 async function aDesign() {
   const user = await aPerson();
