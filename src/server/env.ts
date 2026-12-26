@@ -6,9 +6,9 @@ const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     APP_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
-    DATABASE_URL: text,
+    DATABASE_URL: z.string('is not set').trim().min(1),
     DATABASE_URL_DIRECT: text.optional(),
-    AUTH_SECRET: z.string().min(32, 'needs at least 32 characters'),
+    AUTH_SECRET: z.string('is not set').min(32, 'needs at least 32 characters'),
 
     GOOGLE_CLIENT_ID: text.optional(),
     GOOGLE_CLIENT_SECRET: text.optional(),
@@ -69,4 +69,14 @@ let cached: Env | undefined;
 
 export function env(): Env {
   return (cached ??= parseEnv(process.env));
+}
+
+/** For the start. Left to itself, next logs the error, goes on, and answers every page with a 500. */
+export function envOrStop() {
+  try {
+    env();
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  }
 }
