@@ -63,13 +63,13 @@ export default async function Studio() {
         <DayChart title="Looked at" what="looks" days={series('views')} color="var(--ink)" />
         <DayChart title="Tried on" what="try-ons" days={series('tryOns')} color="var(--violet)" />
       </div>
-      <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="stop" className="p-4 sm:p-6">
           <h2 id="stop" className="text-xl font-semibold">
             Where people stop
           </h2>
           {top.length ? (
-            <ol className="mt-3 grid gap-3">
+            <ol className="mt-3 grid grid-cols-1 gap-3">
               {top.map(({ id, title, imageKey, views, tryOns }) => (
                 <li key={id} className="flex items-center gap-3">
                   <span className="relative block size-12 shrink-0 bg-plate">

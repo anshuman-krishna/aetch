@@ -72,8 +72,12 @@ export const test = base.extend<Fixtures>({
   ],
 });
 
+/** Not against `innerWidth`: a phone zooms out until everything fits, and that grows with it. */
 export async function hasNoOverflow(page: Page) {
-  const wider = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const wider = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return scrollWidth - clientWidth;
+  });
   expect(wider).toBeLessThanOrEqual(0);
 }
 

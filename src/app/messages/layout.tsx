@@ -15,7 +15,7 @@ export default async function Messages({ children }: { children: React.ReactNode
   return (
     <Page title="Messages">
       {threads.length ? (
-        <div className="group/messages grid md:min-h-[32rem] md:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="group/messages grid grid-cols-1 md:min-h-[32rem] md:grid-cols-[20rem_minmax(0,1fr)]">
           <nav
             aria-label="People you write with"
             className="border-ink max-md:group-has-data-thread/messages:hidden md:border-r"
@@ -36,8 +36,8 @@ export default async function Messages({ children }: { children: React.ReactNode
                       <span className={`block truncate ${unread ? 'font-semibold' : 'text-soft'}`}>
                         {mine && 'You: '}
                         {body}
-                        {unread && <span className="sr-only"> (new)</span>}
                       </span>
+                      {unread && <span className="sr-only">(new)</span>}
                     </span>
                   </NavLink>
                 </li>
