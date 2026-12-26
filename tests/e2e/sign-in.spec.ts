@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { codeAt, stepAt } from '../../src/server/totp';
 import { expect, letterTo, readsWell, sql, test } from './world';
 
@@ -77,6 +79,22 @@ test('the password-free sign-in is not part of a production build', async ({ req
   });
   expect(answer.status()).toBe(404);
   expect(answer.headers()['set-cookie']).toBeUndefined();
+});
+
+test('a server that misses a setting says which one, and stops', async () => {
+  const next = ['node_modules/next/dist/bin/next', 'start', '-p', '0'];
+  const server = spawn(process.execPath, next, {
+    env: { ...process.env, NODE_ENV: 'production', AUTH_SECRET: '' },
+  });
+  try {
+    let said = '';
+    server.stderr.on('data', (chunk) => (said += chunk));
+    const [code] = await once(server, 'close', { signal: AbortSignal.timeout(20_000) });
+    expect(code).toBe(1);
+    expect(said).toContain('AUTH_SECRET');
+  } finally {
+    server.kill();
+  }
 });
 
 test('pages come with a policy that allows our own scripts and nothing else', async ({

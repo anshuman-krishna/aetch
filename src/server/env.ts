@@ -30,21 +30,28 @@ const schema = z
     DRAWING_MODEL: text.default('gpt-image-2.6-flare'),
     DRAWINGS_PER_DAY: z.coerce.number().int().positive().default(50),
   })
-  .superRefine((env, ctx) => {
-    const fail = (path: string, message: string) =>
-      ctx.addIssue({ code: 'custom', path: [path], message });
+  .superRefine(
+    (env, ctx) => {
+      const fail = (path: string, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [path], message });
 
-    if (!!env.GOOGLE_CLIENT_ID !== !!env.GOOGLE_CLIENT_SECRET)
-      fail('GOOGLE_CLIENT_ID', 'set both the google id and secret, or neither');
-    if (env.S3_BUCKET && !(env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY))
-      fail('S3_BUCKET', 'a bucket needs S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY too');
+      if (!!env.GOOGLE_CLIENT_ID !== !!env.GOOGLE_CLIENT_SECRET)
+        fail('GOOGLE_CLIENT_ID', 'set both the google id and secret, or neither');
+      if (env.S3_BUCKET && !(env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY))
+        fail('S3_BUCKET', 'a bucket needs S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY too');
 
-    if (env.NODE_ENV !== 'production') return;
-    if (!env.GOOGLE_CLIENT_ID && !env.SMTP_URL)
-      fail('SMTP_URL', 'nobody could sign in: set SMTP_URL, or the google id and secret');
-    if (!env.S3_BUCKET && !env.STORAGE_DIR)
-      fail('S3_BUCKET', 'uploads need a home: set the S3_* values, or STORAGE_DIR on a real disk');
-  });
+      if (env.NODE_ENV !== 'production') return;
+      if (!env.GOOGLE_CLIENT_ID && !env.SMTP_URL)
+        fail('SMTP_URL', 'nobody could sign in: set SMTP_URL, or the google id and secret');
+      if (!env.S3_BUCKET && !env.STORAGE_DIR)
+        fail(
+          'S3_BUCKET',
+          'uploads need a home: set the S3_* values, or STORAGE_DIR on a real disk',
+        );
+    },
+    // also when a value above is wrong, so that everything missing is said at once
+    { when: () => true },
+  );
 
 export type Env = z.infer<typeof schema>;
 
