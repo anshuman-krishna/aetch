@@ -25,7 +25,7 @@ const nothing = () => {};
 export function Arm({ drawings, children }: { drawings: Drawing[]; children: ReactNode }) {
   const [drawing, setDrawing] = useState(drawings[0]);
   const [arm, setArm] = useState<{ surface: Surface; limb: Limb }>();
-  const [art, setArt] = useState<{ src: string; list: Ink[] }>();
+  const [art, setArt] = useState<{ drawing: Drawing; list: Ink[] }>();
   const [placed, setPlaced] = useState<Placed>();
   const [years, setYears] = useState(0);
   const [trouble, setTrouble] = useState('');
@@ -47,7 +47,7 @@ export function Arm({ drawings, children }: { drawings: Drawing[]; children: Rea
       .then((pixels) => {
         if (!current) return;
         const list = sizes(trim(pixels).ink);
-        setArt({ src: drawing.src, list });
+        setArt({ drawing, list });
         const skin = new Skin(practiceLimb('arm', WIDTH, HEIGHT));
         setPlaced(start(skin, list[0].width / list[0].height));
       })
@@ -57,7 +57,9 @@ export function Arm({ drawings, children }: { drawings: Drawing[]; children: Rea
     };
   }, [drawing]);
 
-  const { placement, styles, palette } = drawing;
+  // the one before stays on until the next one is there
+  const worn = art?.drawing ?? drawing;
+  const { placement, styles, palette } = worn;
   const look = useMemo(
     () => after(years, { placement, styles, palette }),
     [years, placement, styles, palette],
@@ -76,7 +78,7 @@ export function Arm({ drawings, children }: { drawings: Drawing[]; children: Rea
           <Stage
             {...arm}
             {...{ ink, look, placed }}
-            title={drawing.title}
+            title={worn.title}
             mode="place"
             line={nowhere}
             onPlaced={setPlaced}
@@ -94,10 +96,14 @@ export function Arm({ drawings, children }: { drawings: Drawing[]; children: Rea
         )}
         <figcaption className="flex justify-between gap-4 border-t border-ink px-4 py-2 text-sm">
           <span>
-            {drawing.title}
-            {drawing.artist && ` by ${drawing.artist.name}`}
+            {worn.title}
+            {worn.artist && ` by ${worn.artist.name}`}
           </span>
-          {placed && <span className="tabular-nums">{cm(placed.width)} cm. Drag it.</span>}
+          {placed && (
+            <span role={trouble ? 'alert' : undefined} className="tabular-nums">
+              {trouble || `${cm(placed.width)} cm. Drag it.`}
+            </span>
+          )}
         </figcaption>
       </figure>
       <div className="grid max-w-xl gap-4 p-4 sm:p-6">
@@ -106,8 +112,11 @@ export function Arm({ drawings, children }: { drawings: Drawing[]; children: Rea
             <li key={one.src}>
               <button
                 type="button"
-                onClick={() => setDrawing(one)}
-                aria-pressed={one === drawing}
+                onClick={() => {
+                  setTrouble('');
+                  setDrawing(one);
+                }}
+                aria-pressed={one.src === drawing.src}
                 className="relative block size-16 border border-hair bg-plate outline-offset-[-3px] hover:border-violet aria-pressed:border-2 aria-pressed:border-violet sm:size-20"
               >
                 <Image
