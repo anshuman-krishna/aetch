@@ -12,7 +12,7 @@ export const more = {
 };
 
 export const Footer = ({ theme }: { theme: Theme }) => (
-  <footer className="mx-auto flex w-full max-w-[86rem] flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 pb-10 sm:px-6 min-[90rem]:px-1">
+  <footer className="mx-auto flex w-full max-w-[86rem] flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 pb-10 max-sm:pt-4 sm:px-6 min-[90rem]:px-1">
     <nav aria-label="More" className="flex flex-wrap gap-x-6 gap-y-1">
       {Object.entries(more).map(([href, label]) => (
         <Link key={href} href={href} className="caps py-2 text-soft hover:text-violet">
