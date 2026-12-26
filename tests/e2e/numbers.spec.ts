@@ -5,9 +5,14 @@ test('an artist goes along the days of their numbers', async ({ page, be }) => {
   await page.goto('/studio');
   const chart = page.getByRole('slider', { name: 'Looked at, day by day' });
   await expect(chart).toHaveAttribute('aria-valuetext', /^\d+ in all$/);
-  await chart.press('Home');
+  // the page can be there a moment before it listens
+  await expect(async () => {
+    await chart.press('Home');
+    await expect(chart).toHaveAttribute('aria-valuetext', /^\d+ [A-Z][a-z]+: \d+$/, {
+      timeout: 1000,
+    });
+  }).toPass();
   const said = (await chart.getAttribute('aria-valuetext'))!;
-  expect(said).toMatch(/^\d+ [A-Z][a-z]+: \d+$/);
   await chart.press('ArrowRight');
   await expect(chart).not.toHaveAttribute('aria-valuetext', said);
 

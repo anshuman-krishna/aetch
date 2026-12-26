@@ -2,9 +2,12 @@ import { expect, readsWell, test } from './world';
 
 test('ctrl and k finds a drawing, an artist and a page without the mouse', async ({ page }) => {
   await page.goto('/notes');
-  await page.keyboard.press('Control+k');
   const box = page.getByRole('combobox', { name: /^A page, a drawing/ });
-  await expect(box).toBeFocused();
+  // the page can be there a moment before it listens
+  await expect(async () => {
+    await page.keyboard.press('Control+k');
+    await expect(box).toBeFocused({ timeout: 1000 });
+  }).toPass();
   await readsWell(page);
 
   await box.fill('ringed');
