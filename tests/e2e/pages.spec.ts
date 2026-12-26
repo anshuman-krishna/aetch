@@ -134,3 +134,32 @@ test('no page is left out of the list', () => {
   const listed = new Set(pages.map(({ path }) => pageOf(path.split('?')[0])));
   expect(all.filter((page) => !listed.has(page) && !onTheWayIn.includes(page))).toEqual([]);
 });
+
+test('day or night, as somebody likes it, also without an account', async ({ page, context }) => {
+  const wall = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  // one after the other: what was picked before the page listens is not a change any more
+  const pick = async (...names: string[]) => {
+    for (const name of names) await page.getByText(name, { exact: true }).click();
+  };
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/notes');
+  const day = await wall();
+  await expect(async () => {
+    await pick('Day', 'Night');
+    expect(await wall()).not.toBe(day);
+  }).toPass();
+  // from now on the server draws it that way, so nothing flashes
+  const next = await page.request.get('/flash');
+  expect(await next.text()).toMatch(/<html[^>]* data-theme="dark"/);
+
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Night' })).toBeChecked();
+  await expect(async () => {
+    await pick('Day', 'Like the device');
+    expect((await context.cookies()).map(({ name }) => name)).not.toContain('theme');
+  }).toPass();
+  expect(await wall()).toBe(day);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await wall()).not.toBe(day);
+});

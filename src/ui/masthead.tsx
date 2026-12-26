@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { newsFor } from '@/server/live';
 import { viewer } from '@/server/viewer';
@@ -10,7 +9,6 @@ import { Live } from './live';
 import { NavLink } from './nav-link';
 import { Palette } from './palette';
 import { Popover } from './popover';
-import { ThemeSwitch, type Theme } from './theme-switch';
 
 const places = {
   '/flash': 'Flash',
@@ -70,7 +68,6 @@ export async function Masthead() {
     ...(me?.isAdmin && { '/admin': 'The desk' }),
     '/settings': 'Settings',
   };
-  const theme = ((await cookies()).get('theme')?.value ?? 'system') as Theme;
 
   return (
     <header className="mx-auto mb-4 w-full max-w-[86rem] sm:mb-6">
@@ -134,9 +131,6 @@ export async function Masthead() {
                   </NavLink>
                 ))}
               </nav>
-              <div className="border-b border-hair p-4">
-                <ThemeSwitch now={theme} />
-              </div>
               <form method="post" action="/api/sign-out">
                 <button type="submit" className="w-full px-4 py-2.5 text-left hover:text-violet">
                   Sign out

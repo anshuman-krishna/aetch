@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ThemeSwitch, type Theme } from './theme-switch';
 
 /** The pages that are not in the masthead. */
 export const more = {
@@ -10,8 +11,8 @@ export const more = {
   '/notes/what-we-keep': 'What we keep',
 };
 
-export const Footer = () => (
-  <footer className="mx-auto w-full max-w-[86rem] px-4 pb-10 sm:px-6 min-[90rem]:px-1">
+export const Footer = ({ theme }: { theme: Theme }) => (
+  <footer className="mx-auto flex w-full max-w-[86rem] flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 pb-10 sm:px-6 min-[90rem]:px-1">
     <nav aria-label="More" className="flex flex-wrap gap-x-6 gap-y-1">
       {Object.entries(more).map(([href, label]) => (
         <Link key={href} href={href} className="caps py-2 text-soft hover:text-violet">
@@ -19,5 +20,6 @@ export const Footer = () => (
         </Link>
       ))}
     </nav>
+    <ThemeSwitch now={theme} />
   </footer>
 );

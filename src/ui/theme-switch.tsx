@@ -27,7 +27,7 @@ export function ThemeSwitch({ now }: { now: Theme }) {
       {Object.entries(choices).map(([value, label]) => (
         <label
           key={value}
-          className="cursor-pointer border-ink px-1 py-1.5 text-center text-sm not-last:border-r has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2"
+          className="cursor-pointer border-ink px-3 py-1.5 text-center text-sm not-last:border-r has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2"
         >
           <input
             type="radio"

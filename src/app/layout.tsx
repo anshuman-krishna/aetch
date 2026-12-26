@@ -23,17 +23,18 @@ export function generateMetadata(): Metadata {
 export const viewport: Viewport = { colorScheme: 'light dark', viewportFit: 'cover' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = (await cookies()).get('theme')?.value;
+  const worn = (await cookies()).get('theme')?.value;
+  const theme = worn === 'light' || worn === 'dark' ? worn : 'system';
   return (
     <html
       lang="en"
-      data-theme={theme === 'light' || theme === 'dark' ? theme : undefined}
+      data-theme={theme === 'system' ? undefined : theme}
       className={`${archivo.variable} ${grenze.variable}`}
     >
       <body className="max-md:pb-[calc(3rem+env(safe-area-inset-bottom))]">
         <Masthead />
         {children}
-        <Footer />
+        <Footer theme={theme} />
       </body>
     </html>
   );
