@@ -1,0 +1,3 @@
+ALTER TYPE "DrawingStatus" ADD VALUE 'REFUSED';
+
+ALTER TYPE "NotificationKind" ADD VALUE 'DRAWING';

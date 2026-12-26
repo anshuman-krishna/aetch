@@ -27,7 +27,7 @@ const schema = z
 
     OPENAI_API_KEY: text.optional(),
     OPENAI_BASE_URL: z.url().default('https://api.openai.com/v1'),
-    DRAWING_MODEL: text.default('gpt-image-1'),
+    DRAWING_MODEL: text.default('gpt-image-2.6-flare'),
     DRAWINGS_PER_DAY: z.coerce.number().int().positive().default(50),
   })
   .superRefine((env, ctx) => {

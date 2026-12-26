@@ -138,3 +138,18 @@ export const reviewFields = z.object({
   rating: z.coerce.number({ error: 'pick from one to five' }).int().min(1).max(5),
   body: line(2000).nullish(),
 });
+
+/** What to draw. A cover-up can leave the idea open, everything else needs one. */
+export const drawingFields = z
+  .object({
+    idea: line(500).nullish(),
+    covers: line(500).nullish(),
+    style: z.enum(keysOf(styles)).nullish(),
+    placement: z.enum(keysOf(placements)).nullish(),
+    palette: z.enum(keysOf(palettes)).default('BLACK'),
+    detail: z.enum(keysOf(details)).default('MODERATE'),
+  })
+  .refine(({ idea, covers }) => (idea || covers || '').length >= 5, {
+    path: ['idea'],
+    error: 'say what it should show',
+  });

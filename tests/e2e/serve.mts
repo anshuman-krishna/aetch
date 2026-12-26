@@ -1,13 +1,16 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer as createWebServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { Client } from 'pg';
-import { databaseUrl, files, mailbox, port, smtpPort } from './world';
+import sharp from 'sharp';
+import { databaseUrl, drawingPort, files, mailbox, port, smtpPort } from './world';
 
 /**
  * What the browser tests run against, in one process: a fresh database with the seed in it, a
- * mail server that keeps what it gets, and the production build.
+ * mail server that keeps what it gets, an image service that draws circles, and the production
+ * build.
  */
 
 const { resolve } = createRequire(import.meta.url);
@@ -21,6 +24,8 @@ const env: NodeJS.ProcessEnv = {
   SMTP_URL: `smtp://localhost:${smtpPort}`,
   STORAGE_DIR: files,
   LOG_LEVEL: 'error',
+  OPENAI_API_KEY: 'only for the browser tests',
+  OPENAI_BASE_URL: `http://localhost:${drawingPort}/v1`,
 };
 
 async function freshDatabase() {
@@ -87,12 +92,32 @@ function mailServer() {
   }).listen(smtpPort);
 }
 
+/** Draws a circle whatever it is asked for, and turns down everything about swans. */
+async function imageService() {
+  const circle = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600">
+    <rect width="600" height="600" fill="#fff"/>
+    <circle cx="300" cy="300" r="180" fill="none" stroke="#111" stroke-width="24"/></svg>`;
+  const b64_json = (await sharp(Buffer.from(circle)).png().toBuffer()).toString('base64');
+  createWebServer((req, res) => {
+    let asked = '';
+    req.on('data', (chunk) => (asked += chunk));
+    req.on('end', () => {
+      const no = /swan/i.test(asked);
+      res.writeHead(no ? 400 : 200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify(no ? { error: { code: 'moderation_blocked' } } : { data: [{ b64_json }] }),
+      );
+    });
+  }).listen(drawingPort);
+}
+
 for (const dir of [files, mailbox]) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
 }
 await freshDatabase();
 mailServer();
+await imageService();
 const next = spawn(process.execPath, [resolve('next/dist/bin/next'), 'start', '-p', String(port)], {
   env,
   stdio: 'inherit',

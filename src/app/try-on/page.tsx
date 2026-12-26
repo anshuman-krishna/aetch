@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
+import { byId } from '@/lib/schemas';
 import { db } from '@/server/db';
-import { countVisit, isTaken, onTheWall, plateFields } from '@/server/flash';
+import { countVisit, onTheWall } from '@/server/flash';
 import { clientAddress } from '@/server/limits';
 import { viewer } from '@/server/viewer';
 import { ButtonLink } from '@/ui/button';
 import { Page } from '@/ui/page';
-import type { Drawing, Thumb } from './shared';
+import { described, fromWall, houseDrawing, wanted } from './drawing';
+import type { Thumb } from './shared';
 import { TryOn } from './try-on';
 
 export const metadata: Metadata = {
@@ -16,27 +18,18 @@ export const metadata: Metadata = {
     'Put a drawing on your own arm at its real size, bent round it and in its light. The photo never leaves your device.',
 };
 
-type Search = { design?: string; stencil?: string };
-
-const wanted = {
-  ...plateFields,
-  styles: true,
-  placement: true,
-  palette: true,
-  detail: true,
-  minWidthCm: true,
-  artist: { select: { name: true, slug: true, userId: true } },
-} as const;
+type Search = { design?: string; drawing?: string; stencil?: string };
 
 export default async function TryOnPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const [{ design: slug, stencil }, me, asked] = await Promise.all([
+  const [{ design: slug, drawing: drawn, stencil }, me, asked] = await Promise.all([
     searchParams,
     viewer(),
     headers(),
   ]);
   const flash = { ...onTheWall, kind: 'FLASH' } as const;
+  const id = byId.safeParse({ id: drawn }).data?.id;
 
-  const [pins, liked, picked] = await Promise.all([
+  const [pins, liked, picked, own] = await Promise.all([
     me
       ? db.pin.findMany({
           where: { userId: me.id, design: flash },
@@ -52,6 +45,8 @@ export default async function TryOnPage({ searchParams }: { searchParams: Promis
       take: 24,
     }),
     slug ? db.design.findFirst({ where: { ...flash, slug }, select: wanted }) : null,
+    // drawn for them from a description, and nobody else's business
+    me && id ? db.drawing.findFirst({ where: { id, userId: me.id, status: 'READY' } }) : null,
   ]);
   const near = new Map(
     [...(picked ? [picked] : []), ...pins.map(({ design }) => design), ...liked].map((d) => [
@@ -66,21 +61,7 @@ export default async function TryOnPage({ searchParams }: { searchParams: Promis
     after(() => countVisit(picked, who, 'tryOns'));
   }
 
-  const drawing: Drawing = design
-    ? {
-        title: design.title,
-        src: `/files/${design.imageKey}/full`,
-        designId: design.id,
-        slug: design.slug,
-        artist: { name: design.artist.name, slug: design.artist.slug },
-        styles: design.styles,
-        placement: design.placement,
-        palette: design.palette,
-        detail: design.detail,
-        minWidthCm: design.minWidthCm,
-        taken: isTaken(design),
-      }
-    : { title: 'Swallow', src: '/art/swallow' };
+  const drawing = own ? described(own) : design ? fromWall(design) : houseDrawing;
   const thumbs: Thumb[] = [...near.values()]
     .slice(0, 24)
     .map(({ slug, title, imageKey }) => ({ slug, title, src: `/files/${imageKey}` }));

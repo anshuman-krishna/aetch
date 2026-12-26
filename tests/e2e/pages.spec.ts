@@ -37,6 +37,8 @@ const pages: Row[] = [
   { path: '/pinned', as: 'noor' },
   { path: '/sheets/:id', as: 'noor', id: `SELECT "id" FROM "Sheet" LIMIT 1` },
   { path: '/try-on/kept', as: 'noor' },
+  { path: '/draw', as: 'noor' },
+  { path: '/draw?cover', as: 'noor' },
   { path: '/artists/wren-halloran/book', as: 'noor' },
   { path: '/bookings', as: 'noor' },
   {

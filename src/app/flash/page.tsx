@@ -89,7 +89,10 @@ export default async function Flash({
               ? 'Nothing here was looked at or pinned in the last two weeks.'
               : 'Nobody has hung anything like that yet.'}
           </p>
-          <ButtonLink href="/flash">Show everything</ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/flash">Show everything</ButtonLink>
+            <ButtonLink href="/draw">Describe it and get a drawing</ButtonLink>
+          </div>
         </div>
       )}
       <SheetsNav page={page} pages={Math.ceil(total / PER_SHEET)} href={href} />

@@ -6,6 +6,7 @@ import { Client } from 'pg';
 
 export const port = Number(process.env.PORT ?? 3000);
 export const smtpPort = port + 1;
+export const drawingPort = port + 2;
 export const databaseUrl =
   process.env.E2E_DATABASE_URL ?? 'postgresql://aetch:aetch@localhost:5433/aetch_e2e';
 // not in test-results: playwright empties that, also while a server started by hand is using it

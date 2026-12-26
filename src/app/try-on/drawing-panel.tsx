@@ -63,6 +63,13 @@ export function DrawingPanel({ drawing, thumbs, onOwn }: Props) {
           </li>
         ))}
       </ul>
+      <p className="text-sm text-soft">
+        Only an idea so far?{' '}
+        <Link href="/draw" className="link">
+          Describe it
+        </Link>{' '}
+        and get a drawing to try on.
+      </p>
     </section>
   );
 }

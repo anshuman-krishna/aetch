@@ -24,6 +24,7 @@ const paths = {
   flash: 'M4 3h12v14H4ZM10 3v14M4 10h12',
   star: 'M10 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.3l5-.7Z',
   flag: 'M5 17V3h10l-2.5 3.5L15 10H5',
+  pen: 'M4 16l1-4L14 3l3 3-9 9ZM12 5l3 3',
 } as const;
 
 export type IconName = keyof typeof paths;

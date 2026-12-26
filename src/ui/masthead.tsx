@@ -55,6 +55,7 @@ export async function Masthead() {
   const own = [
     ['/pinned', 'Pinned'],
     ['/try-on/kept', 'Tried on'],
+    ['/draw', 'Your drawings'],
     ['/bookings', 'Your bookings'],
     ...(me?.artist
       ? [

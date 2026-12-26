@@ -17,6 +17,7 @@ const icons = {
   LIKE: 'heart',
   COMMENT: 'comment',
   SHOP: 'pin',
+  DRAWING: 'pen',
 } as const satisfies Record<string, IconName>;
 
 export default async function Notices() {

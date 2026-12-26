@@ -513,6 +513,7 @@ enum NotificationKind {
   LIKE
   COMMENT
   SHOP
+  DRAWING
 }
 
 model Notification {
@@ -651,6 +652,8 @@ enum DrawingStatus {
   PENDING
   READY
   FAILED
+  /// the image service would not draw that
+  REFUSED
 }
 
 model Drawing {
