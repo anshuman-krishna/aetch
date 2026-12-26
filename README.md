@@ -1,102 +1,73 @@
 ## aetch
 
 alright, so a freelance client recently asked me, "what if someone could see a tattoo on their body before actually getting it done?"
-that one question turned into this. aetch is a tattoo platform: discovery, artist portfolios, bookings, social, ai generation, ar preview, all in one place. it started as a quick idea and kept growing because the problem space kept growing.
+that one question turned into this. you find a drawing, wear it on a photo of your own arm at its real size, print the stencil, and book the person who drew it. it started as a quick idea and kept growing because the problem space kept growing.
 
----
+### running it
 
-## what it does
+node 22.12 or newer, and docker for postgres.
 
-three types of users, three different experiences:
+```
+npm install
+npm run setup
+npm run dev
+```
 
-- **users** browse tattoos, generate ideas with ai, preview them on their own body using ar, and book artists directly.
-- **artists** build portfolios, manage their availability, and get discovered through the platform's recommendation and social layers.
-- **shops** group multiple artists under one profile, aggregate portfolios, and handle bookings as a studio.
+setup writes a `.env`, starts postgres on port 5433 so it stays out of the way of one you already have, makes the tables and fills them with a small made-up world: 15 people, 4 shops, their flash, bookings in every state, a few conversations. no docker? put any postgres (15 or newer, on a role that may create extensions) into `.env` and run setup again.
 
-the platform stitches together ai generation, ar preview, social feeds, booking workflows, messaging, and analytics into a single system. none of these are bolted on: they share data and context.
+then open http://localhost:3000/sign-in/dev and pick somebody. noor has bookings and messages, tomas is an artist with a shop, ida is the admin. that page only exists in the development server, a production build does not contain it. signing in the normal way works too: without a mail server the link is printed in the terminal.
 
----
+all the artwork is drawn in code (`src/flash-art`), and so are the arms. nobody's skin, nobody's flash.
 
-## features worth mentioning
+### the try-on
 
-- **ai tattoo generator** — describe what you want in plain text. pick a style, placement, color preference, complexity. the system generates designs you can save, revisit, or send straight to ar preview. rate limited and validated, not a free-for-all.
+this is the part i care about most. all of it runs in the browser, and the photo never leaves the device unless you press "keep it".
 
-- **ar preview** — the original spark for the project. upload a photo, overlay a tattoo, drag/scale/rotate it, adjust opacity. uses canvas blending so it actually looks placed on skin. previews are saved to history.
+- you measure once (round the arm, or with a coin or a card next to it) and from then on every centimetre in the picture is one on you.
+- the drawing is bent round the arm, takes the light and the folds of the photo, and loses its white paper. the years slider shows what fifteen summers do to a fine line.
+- the stencil comes out as a pdf at true size with a ruler on it, in transfer violet, mirrored if you want it.
 
-- **discovery** — search by style, placement, tags. filter, sort, scroll infinitely. there's a trending algorithm based on engagement and a recommendation layer that connects users to artists based on behavior.
+the maths for this is in `src/tryon` and `src/stencil`, plain functions with tests, no canvas in sight.
 
-- **artist profiles** — portfolio, bio, styles, location, availability. users can follow and book directly. practically, a working profile tied into the rest of the system.
+### the rest
 
-- **shops** — real-world studio structures represented digitally. artist lists, aggregated portfolios, booking entry points.
+flash hangs on a wall with plate numbers, and one-offs are gone once somebody has them. artists have a page with their hours, finished work, reviews and an hourly rate. shops have a page, a team that has to say yes, and a spot on a map that is drawn here and not loaded from anywhere. there is a wall for posts, messages that arrive without a reload, notes about aftercare, a list of conventions, and a page where you describe a tattoo and get a first drawing of it. artists see which of their drawings people stop at. anybody can close the door on somebody, report something, or delete their account with everything in it.
 
-- **bookings** — request slots with artists or shops. availability checks, time slots, state tracking (pending, confirmed, rejected, completed, cancelled). handles double-booking prevention.
+booking works in the artist's time zone. asking for a time holds it for three days, and nobody else can have it. that is not a promise in the code but an exclusion constraint in postgres, and there is a test where twenty people press the button at once.
 
-- **social feed** — posts, likes, comments, follows. turns the platform into something people come back to, not just use once.
+### a few things worth knowing before you read the code
 
-- **messaging** — real-time conversations between users and artists. message history, unread indicators, access control.
+- every handler under `src/app/api` goes through `route()` in `src/server/route.ts`, which wants to know who may call it before it does anything. a test walks the folder and fails when one does not.
+- there is no redis, no queue and no socket server. rate limits, locks and "something is new for you" all live in postgres (`LISTEN`/`NOTIFY` and one server-sent stream per page).
+- uploads are decoded and written again, so where and when a picture was taken is gone, and so is anything hidden behind it.
+- sessions are stored hashed and can be ended from the settings, two-factor is asked for at every sign-in once it is on, and every page only runs scripts of its own. not claiming it's bulletproof, but it's not an afterthought either.
+- prices on the site are estimates. no money goes through it.
 
-- **notifications** — likes, comments, follows, bookings, messages. dropdown ui with read tracking.
+### putting it online
 
-- **image pipeline** — every upload gets processed server-side into full res, preview, thumbnail, and blur placeholder. format optimized.
+`.env.example` says what each value is for. in production it wants a database, `AUTH_SECRET`, somewhere for pictures (any s3-compatible bucket, or `STORAGE_DIR` on a disk that stays), and a way to sign in (`SMTP_URL`, google, or both). it refuses to start when one is missing.
 
-- **analytics** — artists see views, likes, saves, booking activity. basic but useful feedback loop.
+- run `npm run db:deploy` before starting a new version.
+- behind a pooler, set `DATABASE_URL_DIRECT` as well. migrations and `LISTEN` need a real connection.
+- call `/api/cron/tidy` once a day with `CRON_SECRET` as a bearer token. `vercel.json` does that on vercel. it closes requests nobody answered and throws out what has run out.
+- the drawings from a description need `OPENAI_API_KEY`. without it that page says so and everything else works.
+- the first admin is made by hand: `UPDATE "User" SET "isAdmin" = true WHERE email = '…';`. they are asked to set up two-factor before they see anything.
 
-- **admin/moderation** — content removal, user management, report handling.
+### tests
 
----
+```
+npm test             # needs the database from setup, makes its own copies of it
+npm run test:e2e     # after npm run build
+```
 
-## tech
+### not in here
 
-- next.js (app router) + react + tailwind on the frontend
-- next.js api routes + prisma + postgresql on the backend
-- ai integration for generation features
-- sharp for image processing
-- zod for validation
-- rate limiting on sensitive endpoints
+payments, deposits, and anything legal: terms, a privacy policy, consent forms, how old somebody has to be. if you run this for real people you need those, and they depend on where you are. `/notes/what-we-keep` says in plain words what is stored about somebody and when it goes, which is a start for the privacy part and not more than that.
 
-structured around modular services and reusable utilities. api layer, service layer, ui components; kept separate.
-
----
-
-## architecture bits
-
-roles are flexible. a user can be a regular user, an artist, a shop owner, or an admin; and can hold multiple roles at once.
-
-data goes through prisma with proper indexing and relations. api responses follow a consistent structure throughout.
-
----
-
-## security
-
-- all inputs validated
-- no raw html rendering
-- file uploads restricted by type and size
-- rate limiting on sensitive routes
-
-not claiming it's bulletproof, but it's not an afterthought either. will keep improving this.
-
----
-
-## performance
-
-images are optimized, queries are indexed, n+1s are avoided, heavy ops run server-side, media is lazy loaded. the basics, done properly.
-
----
-
-## current state
-
-feature complete for what it set out to do. the recent work focused on stability, consistency, and making sure things actually work end-to-end rather than just existing as isolated features.
-
----
-
-## why
+### why
 
 people hesitate before getting tattoos because they can't visualize the result. artists struggle to get discovered outside of instagram. shops don't have great digital tooling.
 
 aetch tries to close those gaps. it's a personal project, but i tried to build it like it isn't.
 
----
-
-## how to run
-
-tba.
+the coastline on the map is from [natural earth](https://www.naturalearthdata.com), which is in the public domain. type is archivo and grenze gotisch.
