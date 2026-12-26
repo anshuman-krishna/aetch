@@ -97,11 +97,11 @@ export function Palette({ pages }: { pages: Place[] }) {
         className="grid size-10 place-items-center hover:text-violet"
       >
         <Icon name="search" className="size-6" />
-        <span className="sr-only">Find something</span>
+        <span className="sr-only">Go to a page, a drawing or an artist</span>
       </button>
       <dialog
         ref={dialog}
-        aria-label="Find something"
+        aria-label="Go to"
         onClose={() => {
           setQ('');
           setAt(0);

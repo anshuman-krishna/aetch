@@ -25,18 +25,6 @@ export async function Journey({ design, widthCm }: { design: PlateDesign; widthC
   if (!next) return null;
 
   const { slug, number, title, imageKey } = design;
-  const picture = (src: string, alt: string) => (
-    <span className="relative block aspect-square border border-hair bg-plate">
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes="18rem"
-        className="object-contain p-4 mix-blend-multiply"
-      />
-    </span>
-  );
-
   return (
     <section aria-labelledby="journey" className="border-b border-ink">
       <h2 id="journey" className="border-b border-hair px-4 py-3 text-xl font-semibold sm:px-6">
@@ -44,7 +32,15 @@ export async function Journey({ design, widthCm }: { design: PlateDesign; widthC
       </h2>
       <ol className="grid sm:grid-cols-2 lg:grid-cols-4">
         <Step title="On the wall">
-          {picture(`/files/${imageKey}`, title)}
+          <span className="relative block aspect-square border border-hair bg-plate">
+            <Image
+              src={`/files/${imageKey}`}
+              alt=""
+              fill
+              sizes="18rem"
+              className="object-contain p-4 mix-blend-multiply"
+            />
+          </span>
           <p>
             No. {number},{' '}
             <Link href={`/flash/${slug}`} className="link">

@@ -20,7 +20,7 @@ test('ctrl and k finds a drawing, an artist and a page without the mouse', async
   await expect(page).toHaveURL(/\/flash\/ringed-planet/);
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Find something' }).click();
+  await page.getByRole('button', { name: /^Go to a page/ }).click();
   await expect(box).toHaveValue('');
   await box.fill('lisbon');
   await expect(page.getByRole('option', { name: /Artist, Lisbon/ }).first()).toBeVisible();

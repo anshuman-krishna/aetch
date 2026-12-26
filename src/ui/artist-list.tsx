@@ -50,7 +50,7 @@ export function ArtistList({
                   href={`/artists/${artist.slug}/book?shop=${shop}`}
                   className="link mt-1 inline-block"
                 >
-                  Book a time
+                  Book a time<span className="sr-only"> with {artist.name}</span>
                 </Link>
               )}
             </div>

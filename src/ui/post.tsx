@@ -122,7 +122,7 @@ function Post({
             className="inline-flex items-center gap-1 p-1 text-sm tabular-nums hover:text-violet"
           >
             <Icon name="comment" />
-            <span className="sr-only">Comments,</span>
+            <span className="sr-only">Comments on the post by {name},</span>
             {post.commentCount}
           </Link>
         </p>

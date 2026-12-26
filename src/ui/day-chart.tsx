@@ -98,7 +98,9 @@ export function DayChart({ title, what, days, color }: Props) {
         </p>
       </div>
       <details className="mt-3">
-        <summary className="text-sm text-soft hover:text-violet">As a table</summary>
+        <summary className="text-sm text-soft hover:text-violet">
+          As a table<span className="sr-only">: {title}</span>
+        </summary>
         <table className="mt-2 w-full max-w-60 text-left text-sm">
           <thead>
             <tr className="border-b border-ink">
