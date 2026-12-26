@@ -163,6 +163,15 @@ describe('failures', () => {
     expect(body.error).toMatch(/^something broke on our side \([0-9a-f]{8}\)$/);
   });
 
+  test('a zero character is turned away before the database stumbles over it', async () => {
+    const said = route({ who: 'anyone', body: z.object({ text: z.string() }) }, ({ body }) => body);
+    const send = (text: string) => call(said, { body: { text } });
+    expect((await send('a\0b')).status).toBe(400);
+    // somebody may well write about one
+    expect((await send('a\\u0000b')).body).toEqual({ text: 'a\\u0000b' });
+    expect((await call(route({ who: 'anyone' }, ok), { path: '/api/x?q=%00' })).status).toBe(400);
+  });
+
   test('a malformed id looks like a missing thing', async () => {
     const handler = route({ who: 'anyone', params: z.object({ id: z.cuid() }) }, ok);
     expect((await call(handler, { params: { id: "' OR 1=1" } })).status).toBe(404);

@@ -73,6 +73,7 @@ export function route<
 >(options: Options<W, P, Q, B>, handle: (call: Call<W, P, Q, B>) => Promise<Answer> | Answer) {
   const run = async (req: Request, ctx?: { params: Promise<unknown> }): Promise<Response> => {
     try {
+      if (req.url.includes('%00')) throw new HttpError(400, 'that address cannot be right');
       const reading = req.method === 'GET' || req.method === 'HEAD';
       if (!reading) assertSameOrigin(req);
 
@@ -179,12 +180,18 @@ async function readCapped(req: Request, limit: number): Promise<Uint8Array<Array
   return all;
 }
 
+/** Postgres has no place for a zero character in a text, and nobody types one. */
+function parseJson(text: string): unknown {
+  if (/(?<!\\)(\\\\)*\\u0000/.test(text)) throw new SyntaxError('a zero character');
+  return JSON.parse(text);
+}
+
 async function readJson(req: Request): Promise<unknown> {
   if (!req.headers.get('content-type')?.startsWith('application/json'))
     throw new HttpError(415, 'send json');
   const bytes = await readCapped(req, JSON_LIMIT);
   try {
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return parseJson(new TextDecoder().decode(bytes));
   } catch {
     throw new HttpError(400, 'that is not valid json');
   }
@@ -203,7 +210,7 @@ export async function readUpload<S extends z.ZodType>(req: Request, limit: numbe
   try {
     const form = await new Response(bytes, { headers: { 'content-type': type } }).formData();
     file = form.get('file');
-    fields = JSON.parse(String(form.get('fields') ?? '{}'));
+    fields = parseJson(String(form.get('fields') ?? '{}'));
   } catch {
     throw new HttpError(400, 'that form could not be read');
   }
