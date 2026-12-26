@@ -1,4 +1,5 @@
 import { byId } from '@/lib/schemas';
+import { partWays } from '@/server/bookings';
 import { db } from '@/server/db';
 import { notify } from '@/server/notices';
 import { notFound, route } from '@/server/route';
@@ -25,9 +26,6 @@ export const PUT = route({ who: 'artist', params: byId }, async ({ me, params })
 });
 
 /** Says no, or leaves. */
-export const DELETE = route({ who: 'artist', params: byId }, async ({ me, params }) => {
-  const { count } = await db.shopMember.deleteMany({
-    where: { shopId: params.id, artistId: me.artist.id },
-  });
-  if (!count) throw notFound();
-});
+export const DELETE = route({ who: 'artist', params: byId }, ({ me, params }) =>
+  partWays(params.id, me.artist.id, 'artist'),
+);

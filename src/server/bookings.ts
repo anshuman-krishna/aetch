@@ -34,6 +34,14 @@ const bookable = {
   noticeHours: true,
   takingBookings: true,
   hours: { select: { weekday: true, opens: true, closes: true } },
+  memberships: {
+    where: { acceptedAt: { not: null } },
+    orderBy: { acceptedAt: 'asc' },
+    select: {
+      role: true,
+      shop: { select: { id: true, slug: true, name: true, city: true, ownerId: true } },
+    },
+  },
 } satisfies Prisma.ArtistSelect;
 
 export type Bookable = Prisma.ArtistGetPayload<{ select: typeof bookable }>;
@@ -42,8 +50,14 @@ export async function findBookable(slug: string, tx: Pick<Tx, 'artist'> = db) {
   return tx.artist.findFirst({ where: { slug, user: { suspendedAt: null } }, select: bookable });
 }
 
+/** Where somebody works right now: a guest spot only counts while they are in that city. */
+export const placesOf = ({ city, memberships }: Pick<Bookable, 'city' | 'memberships'>) =>
+  memberships
+    .filter(({ role, shop }) => role !== 'GUEST' || shop.city.toLowerCase() === city?.toLowerCase())
+    .map(({ shop }) => shop);
+
 /** An artist's own drawing. Nobody books one artist to copy another. */
-async function drawingBy(artist: Bookable, id: string | null | undefined) {
+async function drawingBy(artist: { id: string }, id: string | null | undefined) {
   if (!id) return null;
   const design = await db.design.findFirst({ where: { id, artistId: artist.id } });
   if (!design) throw notFound('that drawing');
@@ -51,7 +65,10 @@ async function drawingBy(artist: Bookable, id: string | null | undefined) {
 }
 
 /** How long the chair is needed and what it will probably cost, worked out here and never by the caller. */
-export async function planFor(artist: Bookable, job: z.output<typeof jobFields>) {
+export async function planFor(
+  artist: Pick<Bookable, 'id' | 'hours' | 'hourlyRate'>,
+  job: z.output<typeof jobFields>,
+) {
   const design = await drawingBy(artist, job.design);
   const { widthCm, placement } = job;
   const palette = design?.palette ?? job.palette ?? 'BLACK';
@@ -177,13 +194,6 @@ export async function book(me: Me, ask: z.output<typeof bookingFields>) {
     ? await db.tryOn.findFirst({ where: { id: ask.tryOn, userId: me.id }, select: { id: true } })
     : null;
   if (ask.tryOn && !tryOn) throw notFound('that try-on');
-  const shops = await db.shopMember.findMany({
-    where: { artistId: artist.id, acceptedAt: { not: null } },
-    select: { shop: { select: { id: true, slug: true } } },
-    orderBy: { acceptedAt: 'asc' },
-  });
-  const { shop } = shops.find((member) => member.shop.slug === ask.shop) ?? shops[0] ?? {};
-
   const { startsAt } = ask;
   const endsAt = new Date(startsAt.getTime() + plan.minutes * MINUTE);
   try {
@@ -205,6 +215,11 @@ export async function book(me: Me, ask: z.output<typeof bookingFields>) {
       if (mine) throw mineFirst();
       if (!now?.takingBookings || theirs)
         throw new HttpError(409, `${artist.name} is not taking bookings right now`);
+      // the owner of the shop reads the request too, so which one it is has to have been on the page
+      const places = placesOf(now);
+      const shop = places.find(({ slug }) => slug === ask.shop);
+      if (ask.shop ? !shop : places.length)
+        throw new HttpError(409, 'say where, the places they work at may have changed');
       await expireHolds(tx, artist.id);
       if (!isFree(startsAt, { ...(await diary(now, tx)), minutes: plan.minutes })) throw gone();
 
@@ -423,4 +438,53 @@ export async function callOff(tx: Tx, userId: string) {
     ...(await endAll(tx, { ...ahead, clientId: userId }, { ...off, side: 'client' })),
     ...(await endAll(tx, { ...ahead, artist: { userId } }, { ...off, side: 'artist' })),
   ];
+}
+
+/**
+ * Takes an artist off a shop's team. What was booked there still stands, only not there any more:
+ * the shop no longer reads it, and the client hears that they have to ask for another address.
+ */
+export async function partWays(shopId: string, artistId: string, by: 'shop' | 'artist') {
+  const member = await db.shopMember.findUnique({
+    where: { shopId_artistId: { shopId, artistId } },
+    select: {
+      acceptedAt: true,
+      shop: { select: { name: true } },
+      artist: { select: { name: true, slug: true, userId: true } },
+    },
+  });
+  if (!member) throw notFound();
+  const { shop, artist } = member;
+  await db.$transaction(async (tx) => {
+    await oneAtATime(tx, `artist:${artist.slug}`);
+    const { count } = await tx.shopMember.deleteMany({ where: { shopId, artistId } });
+    if (!count) throw notFound();
+    const moved = await tx.booking.updateManyAndReturn({
+      where: {
+        shopId,
+        artistId,
+        status: { in: ['REQUESTED', 'CONFIRMED'] },
+        startsAt: { gt: new Date() },
+      },
+      data: { shopId: null },
+      select: { id: true, clientId: true },
+    });
+    for (const { id, clientId } of moved)
+      if (clientId)
+        await notify(
+          clientId,
+          {
+            kind: 'BOOKING',
+            text: `${artist.name} is no longer at ${shop.name}. Ask them where your appointment will be.`,
+            href: `/bookings/${id}`,
+          },
+          tx,
+        );
+    if (by === 'shop' && member.acceptedAt)
+      await notify(
+        artist.userId,
+        { kind: 'SHOP', text: `${shop.name} took you off their team`, href: '/studio/profile' },
+        tx,
+      );
+  });
 }

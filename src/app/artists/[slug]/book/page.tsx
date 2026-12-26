@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { placeOf } from '@/lib/dates';
 import { blockBetween } from '@/server/blocks';
-import { findBookable, openTimes, planFor } from '@/server/bookings';
+import { findBookable, openTimes, placesOf, planFor } from '@/server/bookings';
 import { db } from '@/server/db';
 import { isTaken, plateFields } from '@/server/flash';
 import { requireViewer } from '@/server/viewer';
@@ -141,6 +141,12 @@ export default async function Book({
             currency: artist.currency,
           }}
           place={artist.city ?? placeOf(artist.timeZone)}
+          shops={placesOf(artist).map(({ slug, name, city, ownerId }) => ({
+            slug,
+            name,
+            city,
+            readBy: ownerId !== artist.userId,
+          }))}
           shop={asked.shop}
           design={design && { id: design.id, title: design.title }}
           tryOns={tryOns.map(({ id, imageKey, design: its }) => ({

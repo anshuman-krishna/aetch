@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { keysOf, shopRoles } from '@/lib/labels';
 import { byId } from '@/lib/schemas';
+import { partWays } from '@/server/bookings';
 import { db } from '@/server/db';
 import { notFound, route } from '@/server/route';
 
@@ -15,9 +16,6 @@ export const PATCH = route({ who: 'shop', params: byId, body }, async ({ me, par
   if (!count) throw notFound();
 });
 
-export const DELETE = route({ who: 'shop', params: byId }, async ({ me, params }) => {
-  const { count } = await db.shopMember.deleteMany({
-    where: { shopId: me.shop.id, artistId: params.id },
-  });
-  if (!count) throw notFound();
-});
+export const DELETE = route({ who: 'shop', params: byId }, ({ me, params }) =>
+  partWays(me.shop.id, params.id, 'shop'),
+);

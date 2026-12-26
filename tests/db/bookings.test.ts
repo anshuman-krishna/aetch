@@ -6,6 +6,7 @@ import { GET as slots } from '@/app/api/artists/[slug]/slots/route';
 import { GET as calendarFile } from '@/app/api/bookings/[id]/calendar/route';
 import { POST as review } from '@/app/api/bookings/[id]/review/route';
 import { GET as tidy } from '@/app/api/cron/tidy/route';
+import { DELETE as takeOff } from '@/app/api/shop/team/[id]/route';
 import { GET as file } from '@/app/files/[kind]/[id]/[size]/route';
 import { addDays, dayIn } from '@/lib/clock';
 import { daysOffOf, openMoves } from '@/server/bookings';
@@ -25,7 +26,7 @@ import {
 } from './diary';
 import { letters } from './letters';
 import { aPicture, ownFolder } from './uploads';
-import { call } from './world';
+import { aPerson, call, signedIn } from './world';
 
 jest.mock('next/server', () => jest.requireActual('./letters'));
 jest.mock('@/server/mail', () => jest.requireActual('./letters'));
@@ -456,4 +457,68 @@ test('the clean-up closes what ran out and needs its secret', async () => {
   const res = await call(tidy, { headers: { authorization } });
   expect(res).toMatchObject({ status: 200, body: { requests: 1 } });
   expect(await booking()).toMatchObject({ status: 'EXPIRED' });
+});
+
+describe('where it will be, and who reads along', () => {
+  const aShop = async (name: string, city = 'Lisbon') => {
+    const owner = await aPerson();
+    const slug = name.toLowerCase();
+    const shop = await db.shop.create({
+      data: { name, slug, city, country: 'Portugal', ownerId: owner.id },
+    });
+    return { ...shop, owner, as: await signedIn(owner) };
+  };
+  const join = (shopId: string, artistId: string, more: object = {}) =>
+    db.shopMember.create({ data: { shopId, artistId, acceptedAt: new Date(), ...more } });
+
+  test('a request says which shop, and nobody fills it in for them', async () => {
+    const { artist, slug } = await anArtist({ city: 'Lisbon' });
+    const client = await aClient();
+    const times = await freeTimes(slug);
+    const [first, second, asked, abroad] = [
+      await aShop('First'),
+      await aShop('Second'),
+      await aShop('Asked'),
+      await aShop('Abroad', 'Porto'),
+    ];
+    // no shop yet: none can be named either
+    expect((await request(client, slug, times[0], { shop: 'first' })).status).toBe(409);
+    await join(first.id, artist.id);
+    // one they were only asked by, and a guest spot in a city they are not in
+    await join(asked.id, artist.id, { acceptedAt: null });
+    await join(abroad.id, artist.id, { role: 'GUEST' });
+    for (const shop of [undefined, 'asked', 'abroad', 'nowhere'])
+      expect((await request(client, slug, times[0], { shop })).status).toBe(409);
+    expect(await db.booking.count({ where: { artistId: artist.id } })).toBe(0);
+
+    await join(second.id, artist.id);
+    expect((await request(client, slug, times[0])).status).toBe(409);
+    expect((await request(client, slug, times[0], { shop: 'second' })).status).toBe(200);
+    expect(await db.booking.findFirst({ where: { artistId: artist.id } })).toMatchObject({
+      shopId: second.id,
+    });
+
+    await db.artist.update({ where: { slug }, data: { city: 'porto' } });
+    const { status } = await request(await aClient(), slug, times[8], { shop: 'abroad' });
+    expect(status).toBe(200);
+  });
+
+  test('when artist and shop part, the booking stands, the shop stops reading, the client hears', async () => {
+    const { artist, slug, user } = await anArtist();
+    const [client, shop] = [await aClient(), await aShop('Parting')];
+    await join(shop.id, artist.id);
+    const [startsAt] = await freeTimes(slug);
+    await request(client, slug, startsAt, { shop: 'parting' });
+    const leave = () => call(takeOff, { as: shop.as, method: 'DELETE', params: { id: artist.id } });
+    expect((await leave()).status).toBe(204);
+    expect((await leave()).status).toBe(404);
+    expect(await db.booking.findFirst({ where: { artistId: artist.id } })).toMatchObject({
+      status: 'REQUESTED',
+      shopId: null,
+    });
+    const told = (userId: string) =>
+      db.notification.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 1 });
+    expect((await told(client.user.id))[0].text).toContain('is no longer at Parting');
+    expect((await told(user.id))[0].text).toBe('Parting took you off their team');
+  });
 });

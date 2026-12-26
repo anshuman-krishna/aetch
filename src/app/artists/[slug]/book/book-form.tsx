@@ -25,6 +25,9 @@ export interface Offer extends OpenTimes {
 interface Props {
   artist: { name: string; slug: string; timeZone: string; currency: string };
   place: string;
+  /** where they work, and whether somebody else runs it and reads what is asked */
+  shops: { slug: string; name: string; city: string; readBy: boolean }[];
+  /** the one they came from */
   shop?: string;
   design: { id: string; title: string } | null;
   /** pictures they kept, and the one they came with */
@@ -35,7 +38,7 @@ interface Props {
 }
 
 export function BookForm(props: Props) {
-  const { artist, place, shop, design, tryOns, tryOn, start } = props;
+  const { artist, place, shops, shop, design, tryOns, tryOn, start } = props;
   const [offer, setOffer] = useState(props.offer);
   const [job, setJob] = useState(start);
   const [from, setFrom] = useState<Day>();
@@ -94,7 +97,6 @@ export function BookForm(props: Props) {
       className="grid lg:grid-cols-2 [&>:last-child]:border-t [&>:last-child]:border-ink [&>:last-child]:p-4 sm:[&>:last-child]:px-6 lg:[&>:last-child]:col-span-2"
     >
       <input type="hidden" name="artist" value={artist.slug} />
-      <input type="hidden" name="shop" value={shop ?? ''} />
       <input type="hidden" name="design" value={design?.id ?? ''} />
       <div className="grid content-start gap-5 p-4 sm:p-6">
         <h2 className="text-xl font-semibold">What</h2>
@@ -206,6 +208,7 @@ export function BookForm(props: Props) {
           onStart={setStartsAt}
           onTurn={setFrom}
         />
+        <Where artist={artist.name} place={place} shops={shops} picked={shop} />
         {error && (
           <p role="alert" className="text-red">
             {error}
@@ -213,6 +216,61 @@ export function BookForm(props: Props) {
         )}
       </div>
     </SendForm>
+  );
+}
+
+/** Where it will be, and who reads the request because of it. */
+function Where({
+  artist,
+  place,
+  shops,
+  picked,
+}: {
+  artist: string;
+  place: string;
+  shops: Props['shops'];
+  picked?: string;
+}) {
+  if (!shops.length)
+    return (
+      <p>
+        In {place}. {artist} has no shop there, so ask for the address.
+      </p>
+    );
+  const [{ slug, name, city, readBy }] = shops;
+  if (shops.length === 1)
+    return (
+      <p>
+        <input type="hidden" name="shop" value={slug} />
+        At {name}, {city}.
+        {readBy &&
+          ' Whoever runs the shop sees the request too, but not your picture or what the two of you write.'}
+      </p>
+    );
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="caps mb-2">Where</legend>
+      {shops.map((shop) => (
+        <label key={shop.slug} className="flex items-baseline gap-2">
+          <input
+            type="radio"
+            name="shop"
+            value={shop.slug}
+            defaultChecked={shop.slug === picked}
+            required
+          />
+          <span>
+            {shop.name}, {shop.city}
+          </span>
+        </label>
+      ))}
+      {shops.some((shop) => shop.readBy) && (
+        <p className="text-sm text-soft">
+          Whoever runs the shop you pick sees the request too, but not your picture or what the two
+          of you write.
+        </p>
+      )}
+    </fieldset>
   );
 }
 
