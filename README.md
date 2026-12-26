@@ -17,7 +17,7 @@ npm run dev
 
 setup writes a `.env`, starts postgres on port 5433 so it stays out of the way of one you already have, makes the tables and fills them with a small made-up world: 15 people, 4 shops, their flash, bookings in every state, a few conversations. no docker? put any postgres (15 or newer, on a role that may create extensions) into `.env` and run setup again.
 
-then open http://localhost:3000/sign-in/dev and pick somebody. noor has bookings and messages, tomas is an artist with a shop, ida is the admin. that page only exists in the development server, a production build does not contain it. signing in the normal way works too: without a mail server the link is printed in the terminal.
+then open http://localhost:3000/sign-in/dev and pick somebody. noor has bookings and messages, tomas is an artist with a shop, ida is the admin. that page only exists in the development server, a production build does not contain it. signing in the normal way works too: without a mail server the link is printed in the terminal. if port 3000 is taken: `npm run dev -- -p 3001`, and the same number in `APP_URL`.
 
 all the artwork is drawn in code (`src/flash-art`), and so are the arms. nobody's skin, nobody's flash.
 
@@ -62,10 +62,12 @@ booking works in the artist's time zone. asking for a time holds it for three da
 ### tests
 
 ```
-npm test             # needs the database from setup, makes its own copies of it
+npm test             # uses the postgres from setup, with databases of its own
 npm run test:e2e     # after npm run build, and npx playwright install chromium once
 npm run pictures     # takes the ones up there again, also after a build
 ```
+
+on a postgres of your own, say where they may go: `TEST_DATABASE_URL` and `E2E_DATABASE_URL`, with `test` and `e2e` in the names. both are thrown away and made again every time.
 
 ### not in here
 
