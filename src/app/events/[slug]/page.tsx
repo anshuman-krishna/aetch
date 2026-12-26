@@ -49,7 +49,7 @@ export default async function Event({ params }: Props) {
     [
       'Site',
       website && (
-        <a href={website} rel="nofollow noopener" className="link break-all">
+        <a href={website} rel="nofollow noopener" className="link">
           {website.replace(/^https?:\/\/|\/$/g, '')}
         </a>
       ),

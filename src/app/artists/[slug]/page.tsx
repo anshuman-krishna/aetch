@@ -162,7 +162,7 @@ export default async function Artist({ params, searchParams }: Props) {
       (artist.website || artist.instagram) && (
         <>
           {artist.website && (
-            <a href={artist.website} rel="nofollow noopener ugc" className="link block break-words">
+            <a href={artist.website} rel="nofollow noopener ugc" className="link block">
               {new URL(artist.website).host}
             </a>
           )}

@@ -77,7 +77,7 @@ export default async function StudioFlash() {
                       />
                     </span>
                   </td>
-                  <td className="py-2 pl-3">
+                  <td className="py-2 pl-3 wrap-anywhere">
                     <Link
                       href={`/studio/flash/${design.id}`}
                       className="font-semibold hover:text-violet"

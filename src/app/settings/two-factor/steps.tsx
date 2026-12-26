@@ -103,7 +103,7 @@ export function SetUp() {
             // the svg is drawn by our own server from the key next to it
             dangerouslySetInnerHTML={{ __html: setup.qr }}
           />
-          <code className="mt-2 block text-sm break-all">{setup.secret}</code>
+          <code className="mt-2 block text-sm">{setup.secret}</code>
         </li>
         <li>
           <CodeField label="Then type the six digits it shows" />

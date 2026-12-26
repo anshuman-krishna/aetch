@@ -70,7 +70,7 @@ export function Plate({ design, pinned, signedIn, first }: Props) {
         </span>
         {isTaken(design) && <Taken />}
       </Link>
-      <div className="min-h-23 border-t border-hair px-3 py-2">
+      <div className="min-h-23 overflow-hidden border-t border-hair px-3 py-2 wrap-normal">
         <div className="float-right ml-2">
           <PinButton design={design} on={pinned} signedIn={signedIn} />
         </div>

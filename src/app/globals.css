@@ -49,6 +49,12 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
+    /* an address in a message, or a name, can be one word that is longer than a phone is wide */
+    overflow-wrap: anywhere;
+  }
+  /* here it would squeeze the short columns until their words break as well */
+  table {
+    overflow-wrap: break-word;
   }
   :focus-visible {
     outline: 2px solid var(--violet);

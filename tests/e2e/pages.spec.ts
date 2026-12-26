@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { expect, readsWell, sql, test } from './world';
+import { expect, hasNoOverflow, readsWell, signIn, sql, test } from './world';
 
 interface Row {
   path: string;
@@ -120,6 +120,57 @@ for (const colorScheme of ['light', 'dark'] as const)
       await readsWell(page);
       await expect(page).toHaveURL(path);
     });
+
+test('a word that is longer than the screen breaks, and pushes nothing aside', async ({
+  page,
+  context,
+}, { project }) => {
+  // 79 letters, and a real one. a pasted address gets there sooner
+  const word = 'Donaudampfschiffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
+  const address = `https://example.test/${word}/${word}`;
+  const who = `long-${project.name}`;
+  await sql(
+    `INSERT INTO "User" ("id", "email", "username", "name", "bio")
+     VALUES ('c' || substr(md5(random()::text), 1, 24), $1 || '@example.test', $1, $2, $3)`,
+    [who, word, address],
+  );
+  await signIn(context, who);
+  const put = async (path: string, what: object) => {
+    const headers = { 'sec-fetch-site': 'same-origin' };
+    const answer = await page.request.post(`/api/${path}`, { ...what, headers });
+    expect([path, answer.ok()]).toEqual([path, true]);
+  };
+  const place = { name: word, city: word, country: word, website: address };
+  const more = { bio: address, styles: [], timeZone: 'Europe/Vienna', currency: 'EUR' };
+  await put('artist', { data: { ...place, ...more } });
+  await put('shop', { data: { ...place, description: address } });
+  await put('messages/ines', { data: { body: address } });
+  await put('posts', { multipart: { caption: address } });
+  const [{ artist, shop, post }] = await sql<Record<string, string>>(
+    `SELECT a."slug" AS "artist", s."slug" AS "shop", p."id" AS "post" FROM "User" u
+     JOIN "Artist" a ON a."userId" = u."id" JOIN "Shop" s ON s."ownerId" = u."id"
+     JOIN "Post" p ON p."authorId" = u."id" WHERE u."username" = $1`,
+    [who],
+  );
+  await put(`posts/${post}/comments`, { data: { body: word } });
+
+  for (const path of [
+    `/people/${who}`,
+    '/artists?q=donau',
+    `/artists/${artist}`,
+    '/shops?q=donau',
+    `/shops/${shop}`,
+    `/wall/${post}`,
+    '/messages',
+    '/messages/ines',
+    '/studio/shop',
+  ])
+    await test.step(path, async () => {
+      await page.goto(path);
+      await expect(page.getByRole('main')).toContainText('Donaudampf');
+      await hasNoOverflow(page);
+    });
+});
 
 test('no page is left out of the list', () => {
   const all = readdirSync('src/app', { recursive: true, encoding: 'utf8' })

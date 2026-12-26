@@ -97,7 +97,7 @@ export default async function Somebody({ params }: { params: Promise<{ id: strin
               value && (
                 <div key={what} className="flex gap-4 border-b border-hair py-2.5 last:border-0">
                   <dt className="caps w-24 shrink-0 pt-1 text-soft">{what}</dt>
-                  <dd className="min-w-0 break-words">{value}</dd>
+                  <dd className="min-w-0">{value}</dd>
                 </div>
               ),
           )}

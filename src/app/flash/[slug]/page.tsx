@@ -131,7 +131,10 @@ export default async function Design({ params }: Props) {
               </>
             )}
             {kind === 'FLASH' && !own && !taken && artist.takingBookings && (
-              <ButtonLink href={`/artists/${artist.slug}/book?design=${design.slug}`}>
+              <ButtonLink
+                href={`/artists/${artist.slug}/book?design=${design.slug}`}
+                className="whitespace-normal!"
+              >
                 <Icon name="calendar" />
                 Book it with {artist.name.split(' ')[0]}
               </ButtonLink>

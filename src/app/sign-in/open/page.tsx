@@ -15,8 +15,8 @@ export default async function Open({ searchParams }: { searchParams: Promise<Sea
     <Page narrow title="Come in">
       <form action="/api/auth/callback/email" className="grid justify-items-start gap-4 p-4 sm:p-6">
         <p>
-          You are about to sign in as <strong className="break-all">{email}</strong>. If that is not
-          your address, close this page.
+          You are about to sign in as <strong>{email}</strong>. If that is not your address, close
+          this page.
         </p>
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
         <input type="hidden" name="token" value={token} />
