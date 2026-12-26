@@ -1,10 +1,14 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { PUT as join } from '@/app/api/artist/shops/[id]/route';
 import { POST as review } from '@/app/api/bookings/[id]/review/route';
 import { DELETE as remove } from '@/app/api/comments/[id]/route';
+import { DELETE as goodbye } from '@/app/api/me/route';
 import { POST as write } from '@/app/api/messages/[username]/route';
 import { DELETE as letIn, PUT as shut } from '@/app/api/people/[username]/block/route';
 import { DELETE as unfollow, PUT as follow } from '@/app/api/people/[username]/follow/route';
 import { POST as comment } from '@/app/api/posts/[id]/comments/route';
 import { DELETE as unlike, PUT as like } from '@/app/api/posts/[id]/like/route';
+import { DELETE as takeOff } from '@/app/api/shop/team/[id]/route';
 import { POST as invite } from '@/app/api/shop/team/route';
 import { pairOf } from '@/server/blocks';
 import { db, oneAtATime } from '@/server/db';
@@ -211,8 +215,130 @@ test('no invitations to a team, and whoever is on it stays', async () => {
   expect(await team()).toBe(1);
   await again(artist, owner);
   expect((await ask()).status).toBeLessThan(300);
+  // nobody answered that one, so it falls away
+  await noMore(owner, artist);
+  expect(await team()).toBe(1);
+  await again(owner, artist);
+  await ask();
+  const joined = await call(join, { as: artist.as, method: 'PUT', params: { id: shop.id } });
+  expect(joined.status).toBeLessThan(300);
   await noMore(owner, artist);
   expect(await team()).toBe(2);
+});
+
+interface Try {
+  act: () => ReturnType<typeof call>;
+  /** what they are told, when it does not go through */
+  no?: RegExp;
+  /** what is heard on the other side of the door */
+  news?: RegExp;
+}
+
+test('whatever they try in front of a closed door, only what is off gets through', async () => {
+  // two artists with a shop each, who have had to do with each other in every way there is
+  const [me, them] = [await anArtist({ name: 'Inside' }), await anArtist({ name: 'Outside' })];
+  const [mine, theirs] = await Promise.all(
+    [me, them].map(({ user, slug }) =>
+      db.shop.create({
+        data: { name: `At ${slug}`, slug, city: 'Porto', country: 'Portugal', ownerId: user.id },
+      }),
+    ),
+  );
+  const agreed = async (client: Somebody, artist: typeof me) => {
+    const [soonest] = await freeTimes(artist.slug);
+    const { body } = await request(client, artist.slug, soonest);
+    const id = (body.next as string).split('/').at(-1)!;
+    expect((await step(artist.as, id, 'CONFIRMED')).status).toBe(204);
+    return id;
+  };
+  const invited = ({ as }: Somebody, { slug }: typeof me) =>
+    call(invite, { as, body: { artist: slug, role: 'GUEST' } });
+  const joins = ({ as }: Somebody, { id }: typeof mine) =>
+    call(join, { as, method: 'PUT', params: { id } });
+
+  const [sat, ahead] = [await agreed(them, me), await agreed(them, me)];
+  const [due, later] = [await agreed(me, them), await agreed(me, them)];
+  await agreed(them, me);
+  await done(sat);
+  await done(due);
+  await step(me.as, sat, 'COMPLETED');
+  await invited(them, me);
+  expect((await joins(me, theirs)).status).toBe(204);
+  expect((await invited(me, them)).status).toBe(204);
+  const post = await postBy(me);
+  const [free] = await freeTimes(me.slug);
+
+  await noMore(me, them);
+  await letters();
+  const { as } = them;
+  const note = 'answer me';
+  const { follow: follows, like: likes, comment: comments } = inPassing(them, me, post.id);
+  const tries: Record<string, Try> = {
+    writes: { act: () => say(them, me), no: / is not taking messages$/ },
+    follows: { act: follows, no: / is not taking followers$/ },
+    likes: { act: likes, no: / is not taking likes$/ },
+    comments: { act: comments, no: / is not taking comments$/ },
+    invites: { act: () => invited(them, me), no: / is not taking invitations$/ },
+    'joins, asked before': { act: () => joins(them, mine), no: /^that invitation does not exist$/ },
+    'asks for a time': {
+      act: () => request(them, me.slug, free, { shop: theirs.slug }),
+      no: / is not taking bookings right now$/,
+    },
+    'says how it was': {
+      act: () => call(review, { as, params: { id: sat }, body: { rating: 1, body: note } }),
+    },
+    'ticks one off': { act: () => step(as, due, 'COMPLETED', { note }) },
+    'cancels as the client': {
+      act: () => step(as, ahead, 'CANCELLED', { note }),
+      news: / cancelled /,
+    },
+    'cancels as the artist': {
+      act: () => step(as, later, 'CANCELLED', { note }),
+      news: /^Outside cancelled /,
+    },
+    'takes them off the team': {
+      act: () => call(takeOff, { as, method: 'DELETE', params: { id: me.artist.id } }),
+      news: / took you off their team$/,
+    },
+    'leaves for good': {
+      act: () => call(goodbye, { as, method: 'DELETE', body: to(them) }),
+      news: / is not here any more, so .* is off$/,
+    },
+  };
+  const news = () => db.notification.findMany({ where: { userId: me.user.id } });
+  for (const [what, { act, no, news: word }] of Object.entries(tries)) {
+    const before = (await news()).map(({ id }) => id);
+    const { status, body } = await act();
+    expect([what, status < 300, body.error]).toEqual([what, !no, no && expect.stringMatching(no)]);
+    const heard = (await news()).filter(({ id }) => !before.includes(id)).map(({ text }) => text);
+    expect([what, heard]).toEqual([what, word ? [expect.stringMatching(word)] : []]);
+    const mail = (await letters()).filter((letter) => letter.to === me.user.email);
+    expect([what, word ? 0 : mail.length]).toEqual([what, 0]);
+    expect(JSON.stringify(mail)).not.toContain(note);
+  }
+});
+
+test('a note is left nowhere but where a closed door was thought of', () => {
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => /\.tsx?$/.test(file) && file !== 'server/notices.ts');
+  const notes = files.flatMap((file) => {
+    const calls = readFileSync(`src/${file}`, 'utf8').match(/\b(notify|noticeOnce)\(/g);
+    return calls ? [`${file}: ${calls.length}`] : [];
+  });
+  // a new one belongs into the test above, unless it is the house that speaks
+  expect(notes.sort()).toEqual([
+    'app/api/artist/shops/[id]/route.ts: 1',
+    'app/api/bookings/[id]/review/route.ts: 1',
+    'app/api/people/[username]/follow/route.ts: 1',
+    'app/api/posts/[id]/comments/route.ts: 1',
+    'app/api/posts/[id]/like/route.ts: 1',
+    'app/api/shop/team/route.ts: 1',
+    'server/bookings.ts: 6',
+    'server/drawings.ts: 1',
+    'server/leave.ts: 1',
+    'server/moderation.ts: 1',
+  ]);
 });
 
 /** Holds what the two are sent through, does something meanwhile, and lets go. */

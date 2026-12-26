@@ -30,6 +30,11 @@ export const PUT = route({ who: 'member', params: byUsername }, async ({ me, par
         ],
       },
     });
+    // being asked onto a team is a request as well
+    const asked = (ownerId: string, userId: string) => ({ shop: { ownerId }, artist: { userId } });
+    await tx.shopMember.deleteMany({
+      where: { acceptedAt: null, OR: [asked(me.id, them.id), asked(them.id, me.id)] },
+    });
     return withdraw(tx, me.id, them.id);
   });
   post(letters);
