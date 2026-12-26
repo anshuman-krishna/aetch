@@ -3,9 +3,12 @@ import { port } from './tests/e2e/world';
 
 const ci = !!process.env.CI;
 const baseURL = `http://localhost:${port}`;
+// `npm run pictures` takes the ones in the readme again, from the same seed
+const pictures = process.env.npm_lifecycle_event === 'pictures';
 
 export default defineConfig({
   testDir: './tests/e2e',
+  testMatch: pictures ? 'pictures.ts' : '*.spec.ts',
   fullyParallel: true,
   forbidOnly: ci,
   workers: ci ? 2 : 3,
