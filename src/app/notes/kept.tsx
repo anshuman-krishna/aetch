@@ -12,7 +12,10 @@ const seen: [what: string, who: string][] = [
   ['A request for a tattoo', 'The artist, and whoever runs the shop it is for'],
   ['A picture you send along with one', 'The artist, until the day after'],
   ['Messages', 'The two of you'],
-  ['A drawing you described', 'You. The words go to an image service, without your name'],
+  [
+    'A drawing you described',
+    'You. The words go to an image service, without your name but with a scrambled number that is always the same for you',
+  ],
 ];
 
 function Kept() {
