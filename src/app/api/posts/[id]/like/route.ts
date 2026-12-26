@@ -1,5 +1,6 @@
 import { nameOf } from '@/lib/people';
 import { byId } from '@/lib/schemas';
+import { mustBeOpen } from '@/server/blocks';
 import { db, type Tx } from '@/server/db';
 import { noticeOnce } from '@/server/notices';
 import { stillUp } from '@/server/posts';
@@ -18,17 +19,19 @@ const changeBy = async (tx: Tx, id: string, changed: number) => {
 export const PUT = route({ who: 'member', params: byId }, async ({ me, params: { id } }) => {
   const post = await db.post.findFirst({
     where: { id, ...stillUp },
-    select: { authorId: true },
+    select: { author: { select: { id: true, name: true, username: true } } },
   });
   if (!post) throw notFound('that post');
+  const { author } = post;
   return db.$transaction(async (tx) => {
+    if (author.id !== me.id) await mustBeOpen(tx, me.id, author, 'likes');
     const { count } = await tx.postLike.createMany({
       data: { userId: me.id, postId: id },
       skipDuplicates: true,
     });
-    if (count && post.authorId !== me.id)
+    if (count && author.id !== me.id)
       await noticeOnce(
-        post.authorId,
+        author.id,
         { kind: 'LIKE', text: `${nameOf(me)} likes your post`, href: `/wall/${id}` },
         tx,
       );

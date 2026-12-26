@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { placeOf } from '@/lib/dates';
+import { blockBetween } from '@/server/blocks';
 import { findBookable, openTimes, planFor } from '@/server/bookings';
 import { db } from '@/server/db';
 import { isTaken, plateFields } from '@/server/flash';
@@ -35,7 +36,8 @@ export default async function Book({
   const artist = await findBookable(slug);
   if (!artist) notFound();
 
-  const [design, kept] = await Promise.all([
+  const [blocked, design, kept] = await Promise.all([
+    blockBetween(me.id, artist.userId),
     asked.design
       ? db.design.findFirst({
           where: { slug: asked.design, artistId: artist.id },
@@ -114,7 +116,15 @@ export default async function Book({
           </Link>
           .
         </p>
-      ) : !artist.takingBookings ? (
+      ) : blocked.mine ? (
+        <p className="px-4 py-16 text-lg sm:px-6">
+          You do not want to hear from {artist.name}, so you cannot ask them for a time either.{' '}
+          <Link href="/settings" className="link">
+            Let them in again
+          </Link>{' '}
+          if that has changed.
+        </p>
+      ) : !artist.takingBookings || blocked.theirs ? (
         <p className="px-4 py-16 text-lg sm:px-6">
           {artist.name} is not taking bookings right now.
         </p>

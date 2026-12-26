@@ -26,6 +26,7 @@ export function Moves({
   minutes,
   price,
   currency,
+  silent,
 }: {
   id: string;
   moves: Move[];
@@ -33,6 +34,8 @@ export function Moves({
   minutes: number;
   price: number | null;
   currency: string;
+  /** they do not want to hear anything, only what happens to the booking */
+  silent: boolean;
 }) {
   const [first, second] = moves;
   const start = first === 'CONFIRMED' ? first : null;
@@ -97,7 +100,7 @@ export function Moves({
           </Field>
         </div>
       )}
-      {(to === 'CONFIRMED' || no) && (
+      {(to === 'CONFIRMED' || no) && !silent && (
         <Field label={`A word to ${name}`}>
           {(ids) => <textarea {...ids} name="note" rows={3} maxLength={1000} className="field" />}
         </Field>

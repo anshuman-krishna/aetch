@@ -13,6 +13,13 @@ export const db = (kept.aetchDb ??= new PrismaClient({
 
 export type Tx = Prisma.TransactionClient;
 
+/**
+ * Lets everything that names the same thing go one after the other, until the transaction ends.
+ * Whoever needs more than one takes them in this order: client, artist, pair.
+ */
+export const oneAtATime = (tx: Tx, what: string) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${what}, 0))`;
+
 /** True when a write was refused by the named unique index, exclusion or check constraint. */
 export function violates(err: unknown, constraint: string): boolean {
   if (!(err instanceof Error)) return false;

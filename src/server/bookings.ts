@@ -6,9 +6,11 @@ import { estimate, sitting } from '@/lib/estimate';
 import { nameOf } from '@/lib/people';
 import type { bookingFields, bookingStep, jobFields } from '@/lib/schemas';
 import { freeSlots, isFree } from '@/lib/slots';
-import { db, violates, type Tx } from './db';
+import { blockBetween, mineFirst } from './blocks';
+import { db, oneAtATime, violates, type Tx } from './db';
 import { later } from './later';
-import { sayMoved, sayRequested } from './letters';
+import { letterMoved, post, sayRequested } from './letters';
+import type { Mail } from './mail';
 import { notify } from './notices';
 import { HttpError, notFound } from './route';
 import type { Me } from './session';
@@ -141,10 +143,6 @@ export async function openTimes(artist: Bookable, minutes: number, asked?: Day) 
   return { from, first, last, days: all.filter(({ day }) => day >= from).slice(0, 14) };
 }
 
-/** Everything that changes one artist's diary goes one after the other. */
-const oneAtATime = (tx: Tx, what: string) =>
-  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${what}, 0))`;
-
 /** Gives back the times of requests that were never answered, and says so to whoever asked. */
 export async function expireHolds(tx: Tx, artistId?: string) {
   const gone = await tx.booking.updateManyAndReturn({
@@ -203,7 +201,9 @@ export async function book(me: Me, ask: z.output<typeof bookingFields>) {
 
       await oneAtATime(tx, `artist:${artist.slug}`);
       const now = await findBookable(artist.slug, tx);
-      if (!now?.takingBookings)
+      const { mine, theirs } = await blockBetween(me.id, artist.userId, tx);
+      if (mine) throw mineFirst();
+      if (!now?.takingBookings || theirs)
         throw new HttpError(409, `${artist.name} is not taking bookings right now`);
       await expireHolds(tx, artist.id);
       if (!isFree(startsAt, { ...(await diary(now, tx)), minutes: plan.minutes })) throw gone();
@@ -307,8 +307,12 @@ export async function moveBooking(me: Me, id: string, { to, note, price, minutes
   const now = new Date();
   const yes = to === 'CONFIRMED';
   const falls = to !== 'CONFIRMED' && to !== 'COMPLETED';
+  const [who, other] =
+    side === 'client'
+      ? [booking.clientName, booking.artist.userId]
+      : [booking.artist.name, booking.clientId];
   try {
-    await db.$transaction(async (tx) => {
+    const mail = await db.$transaction(async (tx) => {
       await oneAtATime(tx, `artist:${booking.artist.slug}`);
       // the state is part of the question: of two people pressing at once, one gets nothing
       const { count } = await tx.booking.updateMany({
@@ -326,24 +330,61 @@ export async function moveBooking(me: Me, id: string, { to, note, price, minutes
         },
       });
       if (!count) throw new HttpError(409, 'this booking has moved on, have another look at it');
-      await tx.bookingEvent.create({ data: { bookingId: id, status: to, by: side, note } });
-      const other = side === 'client' ? booking.artist.userId : booking.clientId;
-      const who = side === 'client' ? booking.clientName : booking.artist.name;
-      if (other)
-        await notify(
-          other,
-          {
-            kind: 'BOOKING',
-            text: `${who} ${words[to]} ${sayWhen(startsAt, timeZone)}`,
-            href: `/bookings/${id}`,
-          },
-          tx,
-        );
+      // when they have closed the door they still have to know that it is off, and nothing else
+      const shut = !!other && (await blockBetween(me.id, other, tx)).theirs;
+      const word = shut ? null : note;
+      await tx.bookingEvent.create({ data: { bookingId: id, status: to, by: side, note: word } });
+      if (!other || (shut && to !== 'CANCELLED')) return null;
+      await notify(
+        other,
+        {
+          kind: 'BOOKING',
+          text: `${who} ${words[to]} ${sayWhen(startsAt, timeZone)}`,
+          href: `/bookings/${id}`,
+        },
+        tx,
+      );
+      return letterMoved(id, to, side, tx, word);
     });
+    post([mail]);
   } catch (err) {
     if (violates(err, 'booking_no_overlap'))
       throw new HttpError(409, 'that would run into the next booking');
     throw err;
   }
-  later('a letter about a booking', () => sayMoved(id, to, side, note));
+}
+
+/** Ends whatever is still ahead and fits, for one side. Returns the letters to the other. */
+async function endAll(
+  tx: Tx,
+  where: Prisma.BookingWhereInput,
+  to: 'DECLINED' | 'CANCELLED',
+  side: Side,
+): Promise<(Mail | null)[]> {
+  const ended = await tx.booking.updateManyAndReturn({
+    where: { ...where, startsAt: { gt: new Date() } },
+    data: { status: to, tryOnId: null },
+    include: { artist: { select: { name: true, userId: true } } },
+  });
+  const letters = [];
+  for (const { id, clientId, clientName, startsAt, timeZone, artist } of ended) {
+    await tx.bookingEvent.create({ data: { bookingId: id, status: to, by: side } });
+    const [who, other] = side === 'client' ? [clientName, artist.userId] : [artist.name, clientId];
+    if (!other) continue;
+    const text = `${who} ${words[to]} ${sayWhen(startsAt, timeZone)}`;
+    await notify(other, { kind: 'BOOKING', text, href: `/bookings/${id}` }, tx);
+    letters.push(await letterMoved(id, to, side, tx));
+  }
+  return letters;
+}
+
+/** Takes back every request between two people that nobody has answered yet. */
+export async function withdraw(tx: Tx, me: string, them: string) {
+  const status = 'REQUESTED';
+  const asked = { status, clientId: them, artist: { userId: me } } as const;
+  const asking = { status, clientId: me, artist: { userId: them } } as const;
+  return [
+    ...(await endAll(tx, asked, 'DECLINED', 'artist')),
+    ...(await endAll(tx, asking, 'CANCELLED', 'client')),
+  ];
 }

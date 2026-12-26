@@ -54,30 +54,35 @@ export function Toggle({ to, icon, says, what, count, on, signedIn, wide }: Prop
   }
 
   return (
-    <button
-      type="button"
-      onClick={press}
-      aria-pressed={now.on}
-      title={error || undefined}
-      className={clsx(
-        'inline-flex shrink-0 items-center gap-1 tabular-nums hover:text-violet',
-        wide ? 'min-h-11 border border-ink px-4 font-semibold hover:border-violet' : 'p-1 text-sm',
-        now.on && 'text-violet',
-        error && 'text-red',
-      )}
-    >
-      <Icon name={icon} className={clsx('size-5', now.on && 'fill-current')} />
-      {wide ? (
-        <>
-          {says[+now.on]}
-          <span className="sr-only"> {what}</span>
-        </>
-      ) : (
-        <span className="sr-only">
-          {says[0]} {what},
-        </span>
-      )}
-      <span className={clsx(wide && 'text-soft')}>{now.count}</span>
-    </button>
+    <span className="inline-grid shrink-0 justify-items-start gap-1">
+      <button
+        type="button"
+        onClick={press}
+        aria-pressed={now.on}
+        className={clsx(
+          'inline-flex items-center gap-1 tabular-nums hover:text-violet',
+          wide
+            ? 'min-h-11 border border-ink px-4 font-semibold hover:border-violet'
+            : 'p-1 text-sm',
+          now.on && 'text-violet',
+        )}
+      >
+        <Icon name={icon} className={clsx('size-5', now.on && 'fill-current')} />
+        {wide ? (
+          <>
+            {says[+now.on]}
+            <span className="sr-only"> {what}</span>
+          </>
+        ) : (
+          <span className="sr-only">
+            {says[0]} {what},
+          </span>
+        )}
+        <span className={clsx(wide && 'text-soft')}>{now.count}</span>
+      </button>
+      <span role="alert" className="max-w-48 text-sm leading-tight text-red empty:hidden">
+        {error}
+      </span>
+    </span>
   );
 }

@@ -8,8 +8,6 @@ import { aPerson, call, signedIn } from './world';
 jest.mock('next/server', () => jest.requireActual('./letters'));
 jest.mock('@/server/mail', () => jest.requireActual('./letters'));
 
-jest.setTimeout(30_000);
-
 const pages: { leave: () => void }[] = [];
 afterEach(() => pages.splice(0).forEach(({ leave }) => leave()));
 

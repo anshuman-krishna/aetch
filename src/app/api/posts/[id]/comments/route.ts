@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { nameOf } from '@/lib/people';
 import { byId } from '@/lib/schemas';
+import { mustBeOpen } from '@/server/blocks';
 import { db } from '@/server/db';
 import { notify } from '@/server/notices';
 import { stillUp } from '@/server/posts';
@@ -19,16 +20,18 @@ export const POST = route(
   async ({ me, params: { id }, body: { body } }) => {
     const post = await db.post.findFirst({
       where: { id, ...stillUp },
-      select: { authorId: true },
+      select: { author: { select: { id: true, name: true, username: true } } },
     });
     if (!post) throw notFound('that post');
+    const { author } = post;
     await db.$transaction(async (tx) => {
+      if (author.id !== me.id) await mustBeOpen(tx, me.id, author, 'comments');
       await tx.comment.create({ data: { postId: id, authorId: me.id, body } });
       await tx.post.update({ where: { id }, data: { commentCount: { increment: 1 } } });
       const start = body.length > 80 ? `${body.slice(0, 80).trimEnd()}…` : body;
-      if (post.authorId !== me.id)
+      if (author.id !== me.id)
         await notify(
-          post.authorId,
+          author.id,
           { kind: 'COMMENT', text: `${nameOf(me)} on your post: ${start}`, href: `/wall/${id}` },
           tx,
         );

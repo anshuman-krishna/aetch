@@ -1,6 +1,9 @@
 import { db } from '@/server/db';
 import { ownDatabase } from './databases';
 
+// these ask whether an answer is right, not whether the computer is busy
+jest.setTimeout(30_000);
+
 beforeAll(async () => {
   if (await ownDatabase()) return;
   const tables = await db.$queryRaw<{ name: string }[]>`
@@ -8,6 +11,7 @@ beforeAll(async () => {
   await db.$executeRawUnsafe(
     `TRUNCATE ${tables.map(({ name }) => name).join(', ')} RESTART IDENTITY CASCADE`,
   );
-}, 30_000);
+  // copying a database waits for a checkpoint, and that can take a while on a busy server
+}, 120_000);
 
 afterAll(() => db.$disconnect());

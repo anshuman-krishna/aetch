@@ -7,6 +7,7 @@ import { byId, byUsername } from '@/lib/schemas';
 import { db } from '@/server/db';
 import { threadWith } from '@/server/messages';
 import { requireViewer } from '@/server/viewer';
+import { Block, LetIn } from '@/ui/block';
 import { Icon } from '@/ui/icons';
 import { Thread } from './thread';
 
@@ -23,7 +24,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   const me = await requireViewer(`/messages/${username}`);
   const thread = await threadWith(me, username, before);
   if (!thread) notFound();
-  const { them, messages, earlier, unread } = thread;
+  const { them, messages, earlier, unread, blocked } = thread;
   const name = nameOf(them);
   // what they are most likely writing about
   const booking = await db.booking.findFirst({
@@ -63,6 +64,11 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             {sayWhen(booking.startsAt, booking.timeZone)}
           </Link>
         )}
+        {messages.length > 0 && !blocked.mine && (
+          <div className="ml-auto">
+            <Block username={username} name={name} />
+          </div>
+        )}
       </header>
       <Thread
         // another person or another page of it is another thread to stand at the end of
@@ -73,7 +79,18 @@ export default async function ThreadPage({ params, searchParams }: Props) {
         unread={unread && !before}
         earlier={earlier ? `/messages/${username}?before=${messages[0].id}` : undefined}
         old={!!before}
-        gone={!!them.suspendedAt}
+        closed={
+          blocked.mine ? (
+            <>
+              <p>You do not want to hear from {name}.</p>
+              <LetIn username={username} />
+            </>
+          ) : them.suspendedAt ? (
+            <p>{name} is not here any more.</p>
+          ) : (
+            blocked.theirs && <p>{name} is not taking messages.</p>
+          )
+        }
       />
     </section>
   );

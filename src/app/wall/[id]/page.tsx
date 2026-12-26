@@ -6,11 +6,13 @@ import { cache } from 'react';
 import { ago } from '@/lib/dates';
 import { nameOf } from '@/lib/people';
 import { byId } from '@/lib/schemas';
+import { blockBetween } from '@/server/blocks';
 import { db } from '@/server/db';
 import { hasNews } from '@/server/notices';
 import { myLikes, postFields, stillUp } from '@/server/posts';
 import { viewer } from '@/server/viewer';
 import { Avatar } from '@/ui/avatar';
+import { LetIn } from '@/ui/block';
 import { Field } from '@/ui/field';
 import { Page } from '@/ui/page';
 import { LikeButton, PostFoot } from '@/ui/post';
@@ -53,6 +55,7 @@ export default async function PostPage({ params }: Props) {
   ]);
   const name = nameOf(author);
   const mine = me?.id === author.id;
+  const blocked = me && !mine && (await blockBetween(me.id, author.id));
 
   return (
     <Page
@@ -135,7 +138,14 @@ export default async function PostPage({ params }: Props) {
               ))}
             </ul>
             <div className="border-t border-hair p-4 sm:p-6">
-              {me ? (
+              {blocked && blocked.mine ? (
+                <div className="grid justify-items-start gap-3">
+                  <p>You do not want to hear from {name}.</p>
+                  <LetIn username={author.username!} />
+                </div>
+              ) : blocked && blocked.theirs ? (
+                <p>{name} is not taking comments.</p>
+              ) : me ? (
                 <SendForm to={`/api/posts/${id}/comments`} submit="Say it" done="" clear>
                   <Field label="Say something">
                     {(ids) => (

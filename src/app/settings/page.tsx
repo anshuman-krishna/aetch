@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { nameOf } from '@/lib/people';
 import { db } from '@/server/db';
 import { requireViewer } from '@/server/viewer';
 import { Avatar } from '@/ui/avatar';
+import { LetIn } from '@/ui/block';
 import { Field } from '@/ui/field';
 import { Page } from '@/ui/page';
 import { PictureInput } from '@/ui/picture-input';
@@ -13,10 +15,15 @@ export const metadata: Metadata = { title: 'Settings' };
 
 export default async function Settings() {
   const me = await requireViewer('/settings');
-  const [user, others] = await Promise.all([
+  const [user, others, shut] = await Promise.all([
     db.user.findUniqueOrThrow({ where: { id: me.id }, select: { bio: true, taste: true } }),
     db.session.count({
       where: { userId: me.id, id: { not: me.sessionId }, expires: { gt: new Date() } },
+    }),
+    db.block.findMany({
+      where: { byId: me.id },
+      orderBy: { createdAt: 'desc' },
+      select: { on: { select: { name: true, username: true, image: true } } },
     }),
   ]);
 
@@ -131,6 +138,24 @@ export default async function Settings() {
           <p className="text-soft">This is the only place you are signed in.</p>
         )}
       </section>
+      {shut.length > 0 && (
+        <section aria-labelledby="shut" className="border-t border-ink p-4 sm:p-6">
+          <h2 id="shut" className="text-xl font-semibold">
+            Who you do not want to hear from
+          </h2>
+          <ul className="mt-3 divide-y divide-hair">
+            {shut.map(({ on }) => (
+              <li key={on.username} className="flex flex-wrap items-center gap-3 py-2">
+                <Avatar name={nameOf(on)} image={on.image} />
+                <Link href={`/people/${on.username}`} className="link mr-auto">
+                  {nameOf(on)}
+                </Link>
+                <LetIn username={on.username!} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </Page>
   );
 }

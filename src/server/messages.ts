@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { blockBetween, mustBeOpen, pairOf } from './blocks';
 import { db } from './db';
 import { later } from './later';
 import { sayWritten } from './letters';
@@ -8,9 +9,6 @@ import type { Me } from './session';
 
 const HOUR = 3_600_000;
 export const PER_PAGE = 50;
-
-/** Two people have one thread, whoever wrote first. */
-const pairOf = (a: string, b: string) => [a, b].sort().join(' ');
 
 const person = {
   id: true,
@@ -57,6 +55,7 @@ export async function threadWith(me: Me, username: string, before?: string) {
   const lastReadAt = conversation?.members[0]?.lastReadAt ?? new Date(0);
   return {
     them,
+    blocked: await blockBetween(me.id, them.id),
     messages: newest
       .slice(0, PER_PAGE)
       .reverse()
@@ -88,7 +87,7 @@ export async function sendMessage(me: Me, username: string, body: string) {
 
   const now = new Date();
   const tell = await db.$transaction(async (tx) => {
-    // both may write their first words at the same moment
+    await mustBeOpen(tx, me.id, them, 'messages');
     await tx.conversation.createMany({ data: { pair }, skipDuplicates: true });
     const { id: conversationId } = await tx.conversation.update({
       where: { pair },

@@ -49,6 +49,8 @@ model User {
   drawings      Drawing[]
   sheets        Sheet[]
   events        EventGuest[]
+  blocks        Block[]              @relation("by")
+  blockedBy     Block[]              @relation("on")
 }
 
 model Account {
@@ -452,6 +454,19 @@ model Review {
 }
 
 // ---- messages and notifications
+
+/// "No more from them": neither messages nor requests get through, and nothing they do is news
+model Block {
+  byId      String
+  onId      String
+  createdAt DateTime @default(now())
+
+  by User @relation("by", fields: [byId], references: [id], onDelete: Cascade)
+  on User @relation("on", fields: [onId], references: [id], onDelete: Cascade)
+
+  @@id([byId, onId])
+  @@index([onId])
+}
 
 model Conversation {
   id            String   @id @default(cuid())

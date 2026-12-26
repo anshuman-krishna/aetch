@@ -12,6 +12,7 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { send } from '@/lib/api';
 import { sayDay, sayTime } from '@/lib/dates';
@@ -35,10 +36,11 @@ interface Props {
   earlier?: string;
   /** these are not the latest ones */
   old: boolean;
-  gone: boolean;
+  /** why nothing can be written here, instead of the field for it */
+  closed?: ReactNode;
 }
 
-export function Thread({ username, name, messages, unread, earlier, old, gone }: Props) {
+export function Thread({ username, name, messages, unread, earlier, old, closed }: Props) {
   const router = useRouter();
   const zone = useZone() ?? 'UTC';
   const [shown, add] = useOptimistic(messages, (all, body: string) => [
@@ -129,8 +131,10 @@ export function Thread({ username, name, messages, unread, earlier, old, gone }:
             To the latest
           </Link>
         </p>
-      ) : gone ? (
-        <p className="border-t border-ink p-4 text-soft sm:px-6">{name} is not here any more.</p>
+      ) : closed ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink p-4 text-soft sm:px-6">
+          {closed}
+        </div>
       ) : (
         <form onSubmit={onSubmit} className="grid gap-2 border-t border-ink p-4 sm:px-6">
           <div className="flex items-end gap-3">

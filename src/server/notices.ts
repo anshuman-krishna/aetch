@@ -8,17 +8,21 @@ export interface Notice {
   text: string;
   /** a path of ours to go and see it */
   href: string;
+  /** whose doing it is, for people who do not want to hear from them */
+  from?: string;
 }
 
 /** Leaves a note for somebody. Pass the transaction it belongs to, so neither happens alone. */
-export async function notify(userId: string, notice: Notice, tx: Tx = db) {
+export async function notify(userId: string, { from, ...notice }: Notice, tx: Tx = db) {
+  if (from && (await tx.block.count({ where: { byId: userId, onId: from } }))) return;
   await tx.notification.create({ data: { userId, ...notice } });
   await nudge([userId], tx);
 }
 
 /** For things people do and undo: liking something twice is not news twice. */
 export async function noticeOnce(userId: string, notice: Notice, tx: Tx) {
-  if (!(await tx.notification.findFirst({ where: { userId, ...notice }, select: { id: true } })))
+  const { kind, text, href } = notice;
+  if (!(await tx.notification.count({ where: { userId, kind, text, href } })))
     await notify(userId, notice, tx);
 }
 

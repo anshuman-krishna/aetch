@@ -5,10 +5,12 @@ import { cache } from 'react';
 import { styles } from '@/lib/labels';
 import { nameOf } from '@/lib/people';
 import { byUsername, pageNumber } from '@/lib/schemas';
+import { blockBetween } from '@/server/blocks';
 import { db } from '@/server/db';
 import { likedBy, myLikes, postsBy } from '@/server/posts';
 import { viewer } from '@/server/viewer';
 import { Avatar } from '@/ui/avatar';
+import { Block, LetIn } from '@/ui/block';
 import { ButtonLink } from '@/ui/button';
 import { Page } from '@/ui/page';
 import { PostWall } from '@/ui/post';
@@ -58,9 +60,10 @@ export default async function Person({ params, searchParams }: Props) {
   const [me, asked] = await Promise.all([viewer(), searchParams]);
   const page = pageNumber.parse(asked.page);
   const showLiked = asked.show === 'liked';
-  const [{ posts, pages }, followed] = await Promise.all([
+  const [{ posts, pages }, followed, blocked] = await Promise.all([
     showLiked ? likedBy(id, page) : postsBy(id, page),
     me && db.follow.count({ where: { followerId: me.id, followingId: id } }),
+    me && me.id !== id && blockBetween(me.id, id),
   ]);
   const name = nameOf(person);
   const own = me?.id === id;
@@ -116,6 +119,12 @@ export default async function Person({ params, searchParams }: Props) {
               Likes {taste.map((style) => styles[style].toLowerCase()).join(', ')}
             </p>
           )}
+          {blocked &&
+            (blocked.mine ? (
+              <LetIn username={username!} />
+            ) : (
+              <Block username={username!} name={name} className="top-full left-0 mt-2" />
+            ))}
         </div>
         <dl className="flex gap-6 sm:text-right">
           {[

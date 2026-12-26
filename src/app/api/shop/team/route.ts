@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { keysOf, shopRoles } from '@/lib/labels';
+import { mustBeOpen } from '@/server/blocks';
 import { db } from '@/server/db';
 import { notify } from '@/server/notices';
 import { HttpError, notFound, route } from '@/server/route';
@@ -14,13 +15,14 @@ export const POST = route({ who: 'shop', limit: 'invite', body }, async ({ me, b
   const name = body.artist.replace(/^@/, '');
   const artist = await db.artist.findFirst({
     where: { OR: [{ user: { username: name } }, { slug: name }], user: { suspendedAt: null } },
-    select: { id: true, userId: true },
+    select: { id: true, user: { select: { id: true, name: true, username: true } } },
   });
   if (!artist) throw notFound('an artist called that');
 
   const key = { shopId: me.shop.id, artistId: artist.id };
-  const own = artist.userId === me.id;
+  const own = artist.user.id === me.id;
   await db.$transaction(async (tx) => {
+    if (!own) await mustBeOpen(tx, me.id, artist.user, 'invitations');
     const { count } = await tx.shopMember.createMany({
       data: { ...key, role: body.role, acceptedAt: own ? new Date() : null },
       skipDuplicates: true,
@@ -29,7 +31,7 @@ export const POST = route({ who: 'shop', limit: 'invite', body }, async ({ me, b
     if (own) return;
     const { name } = await tx.shop.findUniqueOrThrow({ where: { id: me.shop.id } });
     await notify(
-      artist.userId,
+      artist.user.id,
       { kind: 'SHOP', text: `${name} would like you on their team`, href: '/studio/profile' },
       tx,
     );

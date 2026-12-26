@@ -5,44 +5,31 @@ import { POST as addDaysOff } from '@/app/api/artist/time-off/route';
 import { GET as slots } from '@/app/api/artists/[slug]/slots/route';
 import { GET as calendarFile } from '@/app/api/bookings/[id]/calendar/route';
 import { POST as review } from '@/app/api/bookings/[id]/review/route';
-import { PATCH as move } from '@/app/api/bookings/[id]/route';
-import { POST as ask } from '@/app/api/bookings/route';
 import { GET as tidy } from '@/app/api/cron/tidy/route';
 import { addDays, dayIn } from '@/lib/clock';
 import { daysOffOf, openMoves } from '@/server/bookings';
 import { db, violates } from '@/server/db';
+import {
+  aBooking,
+  aClient,
+  anArtist,
+  done,
+  freeTimes,
+  HOUR,
+  inHours,
+  onAFreeDay,
+  request,
+  step,
+} from './diary';
 import { letters } from './letters';
-import { aPerson, call, signedIn } from './world';
+import { call } from './world';
 
 jest.mock('next/server', () => jest.requireActual('./letters'));
 jest.mock('@/server/mail', () => jest.requireActual('./letters'));
 
 beforeEach(letters);
 
-const HOUR = 3_600_000;
-const inHours = (hours: number) => new Date(Date.now() + hours * HOUR);
-const everyDay = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens: 600, closes: 1080 }));
-
 let count = 0;
-
-async function anArtist(data: Partial<Prisma.ArtistCreateWithoutUserInput> = {}) {
-  const slug = `inker-${++count}`;
-  const user = await aPerson({
-    artist: {
-      create: {
-        name: `Inker ${count}`,
-        slug,
-        timeZone: 'Europe/Lisbon',
-        hourlyRate: 100,
-        currency: 'EUR',
-        hours: { create: everyDay },
-        ...data,
-      },
-    },
-  });
-  const artist = await db.artist.findUniqueOrThrow({ where: { slug } });
-  return { user, artist, slug, as: await signedIn(user) };
-}
 
 const aDrawing = (artistId: string, data: Partial<Prisma.DesignUncheckedCreateInput> = {}) =>
   db.design.create({
@@ -56,51 +43,6 @@ const aDrawing = (artistId: string, data: Partial<Prisma.DesignUncheckedCreateIn
       ...data,
     },
   });
-
-const aClient = async () => {
-  const user = await aPerson();
-  return { user, as: await signedIn(user) };
-};
-
-type Client = Awaited<ReturnType<typeof aClient>>;
-
-async function freeDays(slug: string, query = 'widthCm=8') {
-  const res = await call(slots, { path: `/api/x?${query}`, params: { slug } });
-  expect(res.status).toBe(200);
-  return (res.body.days as { starts: string[] }[]).map(({ starts }) => starts);
-}
-
-const freeTimes = async (slug: string, query?: string) => (await freeDays(slug, query)).flat();
-
-/** Counts hours from opening time on the first day with nothing in it. */
-async function onAFreeDay(slug: string) {
-  const [opens] = (await freeDays(slug)).find((starts) => starts.length === 13)!;
-  return (hours: number) => new Date(+new Date(opens) + hours * HOUR).toISOString();
-}
-
-const request = (client: Client, artist: string, startsAt: string, more: object = {}) =>
-  call(ask, {
-    as: client.as,
-    body: { artist, startsAt, widthCm: 8, idea: 'a small boat with one sail', ...more },
-  });
-
-async function aBooking(more: object = {}) {
-  const [artist, client] = [await anArtist(), await aClient()];
-  const at = await onAFreeDay(artist.slug);
-  const startsAt = at(0);
-  const res = await request(client, artist.slug, startsAt, more);
-  expect(res.status).toBe(200);
-  const id = (res.body.next as string).split('/').at(-1)!;
-  const booking = () => db.booking.findUniqueOrThrow({ where: { id }, include: { events: true } });
-  return { artist, client, id, at, startsAt, booking };
-}
-
-const step = (as: string, id: string, to: string, more: object = {}) =>
-  call(move, { as, method: 'PATCH', params: { id }, body: { to, ...more } });
-
-/** Moves a booking into the past, as if the day had come. */
-const done = (id: string) =>
-  db.booking.update({ where: { id }, data: { startsAt: inHours(-3), endsAt: inHours(-1) } });
 
 const nameless = (text: string) => !/person|booking|client/i.test(text);
 

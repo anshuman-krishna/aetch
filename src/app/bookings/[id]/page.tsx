@@ -6,10 +6,12 @@ import { happened, states } from '@/lib/booking-words';
 import { placeOf, sayWhen } from '@/lib/dates';
 import { palettes, placements } from '@/lib/labels';
 import { money } from '@/lib/places';
+import { blockBetween } from '@/server/blocks';
 import { openMoves, type Side } from '@/server/bookings';
 import { db } from '@/server/db';
 import { hasNews } from '@/server/notices';
 import { requireViewer } from '@/server/viewer';
+import { Block, LetIn } from '@/ui/block';
 import { ButtonLink } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { Page } from '@/ui/page';
@@ -39,10 +41,10 @@ export default async function Booking({ params }: { params: Promise<{ id: string
           slug: true,
           city: true,
           userId: true,
-          user: { select: { username: true, suspendedAt: true } },
+          user: { select: { id: true, username: true, suspendedAt: true } },
         },
       },
-      client: { select: { username: true, suspendedAt: true } },
+      client: { select: { id: true, username: true, suspendedAt: true } },
       shop: true,
       design: { select: { title: true, slug: true, number: true, imageKey: true } },
       tryOn: { select: { imageKey: true } },
@@ -61,6 +63,8 @@ export default async function Booking({ params }: { params: Promise<{ id: string
   const place = artist.city ?? placeOf(timeZone);
   const moves = side ? openMoves(side, booking) : [];
   const other = side === 'client' ? artist.user : side && client;
+  const blocked = other && (await blockBetween(me.id, other.id));
+  const name = side === 'client' ? artist.name : clientName;
 
   const facts: [string, React.ReactNode][] = [
     ['When', <When key="when" from={startsAt} to={endsAt} zone={timeZone} place={place} />],
@@ -123,7 +127,7 @@ export default async function Booking({ params }: { params: Promise<{ id: string
 
   return (
     <Page
-      title={side === 'client' ? artist.name : clientName}
+      title={name}
       note={
         <>
           <strong className="caps mr-2 border border-current px-1.5 py-0.5 text-ink">
@@ -215,7 +219,8 @@ export default async function Booking({ params }: { params: Promise<{ id: string
               <Moves
                 id={id}
                 moves={moves}
-                name={side === 'client' ? artist.name : clientName}
+                name={name}
+                silent={!!blocked?.theirs}
                 minutes={(endsAt.getTime() - startsAt.getTime()) / 60_000}
                 price={estimateHigh}
                 currency={currency}
@@ -256,6 +261,15 @@ export default async function Booking({ params }: { params: Promise<{ id: string
               ))}
             </ol>
           </section>
+          {other && blocked && (
+            <div className="px-4 pb-6 sm:px-6">
+              {blocked.mine ? (
+                <LetIn username={other.username!} />
+              ) : (
+                <Block username={other.username!} name={name} className="bottom-full left-0 mb-2" />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Page>

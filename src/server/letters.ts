@@ -3,13 +3,19 @@ import { placements } from '@/lib/labels';
 import { placeOf, sayDay, sayTime, sayWhen } from '@/lib/dates';
 import { nameOf } from '@/lib/people';
 import { money } from '@/lib/places';
-import { db } from './db';
+import { db, type Tx } from './db';
 import { env } from './env';
-import { sendMail } from './mail';
+import { later } from './later';
+import { sendMail, type Mail } from './mail';
 import type { Me } from './session';
 
-const read = (id: string) =>
-  db.booking.findUnique({
+/** Sends them once the answer is out. Nobody waits for a mail server. */
+export function post(letters: (Mail | null)[]) {
+  for (const mail of letters) if (mail) later('a letter', () => sendMail(mail));
+}
+
+const read = (id: string, tx: Pick<Tx, 'booking'> = db) =>
+  tx.booking.findUnique({
     where: { id },
     include: {
       client: { select: { email: true } },
@@ -60,21 +66,22 @@ const subjects: Partial<Record<BookingStatus, (who: string, when: string) => str
   COMPLETED: (who) => `How was it with ${who}?`,
 };
 
-/** Tells the other side. A booking marked as missed is only a note in the diary, not a letter. */
-export async function sayMoved(
+/** What the other side reads. A booking marked as missed is only a note in the diary, not a letter. */
+export async function letterMoved(
   id: string,
   to: BookingStatus,
   by: 'client' | 'artist',
+  tx: Pick<Tx, 'booking'>,
   note?: string | null,
-) {
-  const booking = await read(id);
+): Promise<Mail | null> {
+  const booking = await read(id, tx);
   const subject = subjects[to];
-  if (!booking || !subject) return;
+  if (!booking || !subject) return null;
   const { artist, client, clientName, shop, price, currency } = booking;
   const [who, address] =
     by === 'client' ? [clientName, artist.user.email] : [artist.name, client?.email];
-  if (!address) return;
-  await sendMail({
+  if (!address) return null;
+  return {
     to: address,
     subject: subject(who, sayWhen(booking.startsAt, booking.timeZone)),
     text: letter(
@@ -89,7 +96,7 @@ export async function sayMoved(
       to === 'COMPLETED' && 'If you like, leave a few words for the next person.',
       link(`/bookings/${id}`),
     ),
-  });
+  };
 }
 
 export async function sayWritten(to: string, from: Me, body: string) {

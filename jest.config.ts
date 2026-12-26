@@ -26,6 +26,8 @@ export default async function config(): Promise<Config> {
       { ...unit, displayName: 'unit', transformIgnorePatterns: modules },
       { ...db, displayName: 'db', transformIgnorePatterns: modules },
     ],
+    // on github what fails is written next to the line it failed on
+    reporters: process.env.GITHUB_ACTIONS ? ['default', 'github-actions'] : ['default'],
     coverageDirectory: 'coverage',
     coverageReporters: ['text-summary', 'lcov'],
     collectCoverageFrom: [

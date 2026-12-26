@@ -27,6 +27,7 @@ export const POST = route(
             kind: 'REVIEW',
             text: `${nameOf(me)} left you ${body.rating} of 5`,
             href: `/artists/${artist.slug}#reviews`,
+            from: me.id,
           },
           tx,
         );
