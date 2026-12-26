@@ -97,7 +97,10 @@ test('turning it off takes a code and forgets everything', async () => {
 
 test('neither secret nor recovery codes are readable in the database', async () => {
   const { user, secret, recovery } = await withTwoFactor();
-  const row = JSON.stringify(await db.user.findUniqueOrThrow({ where: { id: user.id } }));
+  const saved = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+  expect(saved.totpSecret).toBeTruthy();
+  expect(saved.recoveryCodes).toHaveLength(recovery.length);
+  const row = JSON.stringify(saved);
   expect(row).not.toContain(secret);
   for (const code of recovery) expect(row).not.toContain(code);
 });

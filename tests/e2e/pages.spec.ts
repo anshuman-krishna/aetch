@@ -126,6 +126,7 @@ test('no page is left out of the list', () => {
     .map((file) => `/${file.replaceAll('\\', '/')}`)
     .filter((file) => file.endsWith('/page.tsx'))
     .map((file) => file.slice(0, -'/page.tsx'.length) || '/');
+  expect(all).toContain('/flash/[slug]');
   // the page called /flash/new is not one more /flash/[slug], so the plainest one that fits counts
   const plainest = [...all].sort((a, b) => a.split('[').length - b.split('[').length);
   const pageOf = (path: string) =>

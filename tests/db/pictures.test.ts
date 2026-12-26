@@ -196,8 +196,10 @@ describe('who can open a picture', () => {
 
 test('dropping a picture removes every size of it', async () => {
   const { key } = await keepPicture('designs', await drawing());
+  const sizes = () =>
+    Promise.all(['full', 'thumb', 'stencil'].map((size) => load(`${key}/${size}.webp`)));
+  expect(await sizes()).not.toContain(null);
   await dropPicture(key);
-  for (const size of ['full', 'thumb', 'stencil'])
-    expect(await load(`${key}/${size}.webp`)).toBeNull();
+  expect(await sizes()).toEqual([null, null, null]);
   await dropPicture(null);
 });

@@ -30,6 +30,7 @@ test('does not lose count when requests arrive together', async () => {
 test('keeps no addresses', async () => {
   await take('read', '198.51.100.7');
   const rows = await db.rateLimit.findMany();
+  expect(rows).not.toHaveLength(0);
   expect(JSON.stringify(rows)).not.toContain('198.51.100');
 });
 

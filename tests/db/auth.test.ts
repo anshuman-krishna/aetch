@@ -84,7 +84,11 @@ test('two people opening one link at once get one session', async () => {
 
 test('an old link has expired', async () => {
   const { query } = await askForLink('late@example.test');
-  await db.verificationToken.updateMany({ data: { expires: new Date(Date.now() - 1000) } });
+  const { count } = await db.verificationToken.updateMany({
+    where: { identifier: 'late@example.test' },
+    data: { expires: new Date(Date.now() - 1000) },
+  });
+  expect(count).toBe(1);
   expect((await open(query)).cookie).toBeUndefined();
 });
 
@@ -94,6 +98,7 @@ test('a link cannot be bent to another address', async () => {
   const bent = query.replace('attacker%40', 'victim%40');
   expect(bent).not.toBe(query);
   expect((await open(bent)).cookie).toBeUndefined();
+  expect((await open(query)).cookie).toBeDefined();
 });
 
 test('the way back stays on this site', async () => {
