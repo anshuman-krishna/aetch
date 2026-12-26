@@ -12,6 +12,8 @@ async function keep(page: Page, name: string) {
   await page.evaluate(async () => {
     const inView = (img: Element) => img.getBoundingClientRect().top < innerHeight;
     const seen = [...document.images].filter(inView);
+    // one that waits until somebody scrolls to it would keep us waiting as well
+    for (const img of seen) img.loading = 'eager';
     await Promise.all([document.fonts.ready, ...seen.map((img) => img.decode())]);
     // what a canvas was told last is on the screen one frame later
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
