@@ -41,3 +41,8 @@ export function ButtonLink({
 }: ComponentProps<typeof Link> & Look) {
   return <Link className={shape({ look, small }, className)} {...rest} />;
 }
+
+/** For a file to keep. The router only knows pages, and gets stuck on anything else. */
+export function ButtonFile({ look, small, className, ...rest }: ComponentProps<'a'> & Look) {
+  return <a className={shape({ look, small }, className)} {...rest} />;
+}

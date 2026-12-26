@@ -7,7 +7,7 @@ import { bySlug } from '@/lib/schemas';
 import { eventAt } from '@/server/events';
 import { viewer } from '@/server/viewer';
 import { Avatar } from '@/ui/avatar';
-import { ButtonLink } from '@/ui/button';
+import { ButtonFile, ButtonLink } from '@/ui/button';
 import { Facts } from '@/ui/facts';
 import { Icon } from '@/ui/icons';
 import { Page } from '@/ui/page';
@@ -70,10 +70,10 @@ export default async function Event({ params }: Props) {
       actions={
         <>
           {!over && (
-            <ButtonLink href={`/api/events/${slug}/calendar`} prefetch={false}>
+            <ButtonFile href={`/api/events/${slug}/calendar`}>
               <Icon name="calendar" />
               Calendar
-            </ButtonLink>
+            </ButtonFile>
           )}
           {me?.isAdmin && <ButtonLink href={`/admin/events/${id}`}>Edit</ButtonLink>}
         </>

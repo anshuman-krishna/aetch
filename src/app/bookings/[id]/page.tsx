@@ -12,7 +12,7 @@ import { db } from '@/server/db';
 import { hasNews } from '@/server/notices';
 import { requireViewer } from '@/server/viewer';
 import { Block, LetIn } from '@/ui/block';
-import { ButtonLink } from '@/ui/button';
+import { ButtonFile, ButtonLink } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { Page } from '@/ui/page';
 import { Seen } from '@/ui/seen';
@@ -165,10 +165,10 @@ export default async function Booking({ params }: { params: Promise<{ id: string
             </ButtonLink>
           )}
           {side && ['REQUESTED', 'CONFIRMED'].includes(status) && startsAt > new Date() && (
-            <ButtonLink href={`/api/bookings/${id}/calendar`} prefetch={false}>
+            <ButtonFile href={`/api/bookings/${id}/calendar`}>
               <Icon name="calendar" />
               Calendar
-            </ButtonLink>
+            </ButtonFile>
           )}
           {side && status === 'COMPLETED' && (
             <ButtonLink href={design ? `/wall/new?design=${design.slug}` : '/wall/new'}>

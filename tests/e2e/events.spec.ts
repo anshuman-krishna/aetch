@@ -36,11 +36,16 @@ test('somebody finds a convention, says they are going and takes it back', async
   await expect(perhaps).toHaveAttribute('aria-pressed', 'false');
   expect(await answer()).toEqual([]);
 
-  const [file] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Calendar' }).click(),
-  ]);
-  expect(file.suggestedFilename()).toMatch(/^hafennadel-\d{4}\.ics$/);
+  // the file as often as somebody asks for it, and the page goes on after that
+  for (let i = 0; i < 2; i++) {
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: 'Calendar' }).click(),
+    ]);
+    expect(file.suggestedFilename()).toMatch(/^hafennadel-\d{4}\.ics$/);
+  }
+  await going.click();
+  await expect(going).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('an admin puts a convention up and takes it down', async ({ page, be }, { project }) => {
