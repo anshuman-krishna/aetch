@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { slugify } from '@/lib/slug';
 import { containing, db } from './db';
 
-const live = { owner: { suspendedAt: null } } satisfies Prisma.ShopWhereInput;
+export const live = { owner: { suspendedAt: null } } satisfies Prisma.ShopWhereInput;
 
 /** Somebody who said yes to the shop and is not suspended. */
 export const onTeam = {

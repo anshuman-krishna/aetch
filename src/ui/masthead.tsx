@@ -4,19 +4,21 @@ import { newsFor } from '@/server/live';
 import { viewer } from '@/server/viewer';
 import { Avatar } from './avatar';
 import { ButtonLink } from './button';
+import { more } from './footer';
 import { Icon, type IconName } from './icons';
 import { Live } from './live';
 import { NavLink } from './nav-link';
+import { Palette } from './palette';
 import { Popover } from './popover';
 import { ThemeSwitch, type Theme } from './theme-switch';
 
-const places = [
-  ['/flash', 'Flash'],
-  ['/try-on', 'Try on'],
-  ['/artists', 'Artists'],
-  ['/shops', 'Shops'],
-  ['/wall', 'Wall'],
-];
+const places = {
+  '/flash': 'Flash',
+  '/try-on': 'Try on',
+  '/artists': 'Artists',
+  '/shops': 'Shops',
+  '/wall': 'Wall',
+};
 
 /** One of the two things that may be waiting for somebody. */
 function Waiting({
@@ -52,22 +54,22 @@ function Waiting({
 export async function Masthead() {
   const me = await viewer();
   const news = me?.username ? await newsFor(me.id) : null;
-  const own = [
-    ['/pinned', 'Pinned'],
-    ['/try-on/kept', 'Tried on'],
-    ['/draw', 'Your drawings'],
-    ['/bookings', 'Your bookings'],
+  const own = {
+    '/pinned': 'Pinned',
+    '/try-on/kept': 'Tried on',
+    '/draw': 'Your drawings',
+    '/bookings': 'Your bookings',
     ...(me?.artist
-      ? [
-          ['/studio', 'Your numbers'],
-          ['/studio/bookings', 'Your book'],
-          ['/studio/flash', 'Your flash'],
-        ]
-      : [['/welcome/artist', 'Open an artist page']]),
-    ...(me?.shop ? [['/studio/shop', 'Your shop']] : []),
-    ...(me?.isAdmin ? [['/admin', 'The desk']] : []),
-    ['/settings', 'Settings'],
-  ];
+      ? {
+          '/studio': 'Your numbers',
+          '/studio/bookings': 'Your book',
+          '/studio/flash': 'Your flash',
+        }
+      : { '/welcome/artist': 'Open an artist page' }),
+    ...(me?.shop && { '/studio/shop': 'Your shop' }),
+    ...(me?.isAdmin && { '/admin': 'The desk' }),
+    '/settings': 'Settings',
+  };
   const theme = ((await cookies()).get('theme')?.value ?? 'system') as Theme;
 
   return (
@@ -87,7 +89,7 @@ export async function Masthead() {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-10 flex border-t border-ink bg-paper pb-[env(safe-area-inset-bottom)] md:static md:gap-6 md:border-0 md:bg-transparent md:p-0"
         >
-          {places.map(([href, label]) => (
+          {Object.entries(places).map(([href, label]) => (
             <NavLink
               key={href}
               href={href}
@@ -98,6 +100,13 @@ export async function Masthead() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          <Palette
+            pages={Object.entries({ ...places, ...more, ...(me && own) }).map(([href, label]) => ({
+              href,
+              label,
+              what: 'Page',
+            }))}
+          />
           {news && (
             <>
               <Live mark={news.mark} />
@@ -119,7 +128,7 @@ export async function Masthead() {
                 <span className="text-sm text-soft">@{me.username}</span>
               </p>
               <nav aria-label="Account" className="grid border-b border-hair py-1">
-                {own.map(([href, label]) => (
+                {Object.entries(own).map(([href, label]) => (
                   <NavLink key={href} href={href} className="px-4 py-2">
                     {label}
                   </NavLink>
