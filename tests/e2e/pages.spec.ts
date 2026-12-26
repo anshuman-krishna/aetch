@@ -145,7 +145,7 @@ test('a word that is longer than the screen breaks, and pushes nothing aside', a
   await put('artist', { data: { ...place, ...more } });
   await put('shop', { data: { ...place, description: address } });
   await put('messages/ines', { data: { body: address } });
-  await put('posts', { multipart: { caption: address } });
+  await put('posts', { multipart: { fields: JSON.stringify({ caption: address }) } });
   const [{ artist, shop, post }] = await sql<Record<string, string>>(
     `SELECT a."slug" AS "artist", s."slug" AS "shop", p."id" AS "post" FROM "User" u
      JOIN "Artist" a ON a."userId" = u."id" JOIN "Shop" s ON s."ownerId" = u."id"
