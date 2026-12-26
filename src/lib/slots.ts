@@ -6,7 +6,7 @@ export interface Hours {
   closes: number;
 }
 
-export interface Span {
+interface Span {
   startsAt: Date;
   endsAt: Date;
 }

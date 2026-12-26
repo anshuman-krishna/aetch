@@ -27,7 +27,7 @@ export interface Sheet {
   top: number;
 }
 
-export interface Plan {
+interface Plan {
   width: number;
   height: number;
   columns: number;

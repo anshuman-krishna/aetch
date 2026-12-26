@@ -39,7 +39,7 @@ export const artistFilters = z.object({
   page: z.coerce.number().int().min(1).max(500).catch(1),
 });
 
-export type ArtistFilters = z.output<typeof artistFilters>;
+type ArtistFilters = z.output<typeof artistFilters>;
 
 export const PER_PAGE = 12;
 

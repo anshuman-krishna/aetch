@@ -32,7 +32,7 @@ const kinds: Partial<Record<Style, number>> = {
   GEOMETRIC: 1.05,
 };
 
-export interface Job {
+interface Job {
   widthCm: number;
   heightCm: number;
   palette?: Palette;

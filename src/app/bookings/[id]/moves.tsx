@@ -14,7 +14,7 @@ const labels = {
   NO_SHOW: 'They did not come',
 };
 
-export type Move = keyof typeof labels;
+type Move = keyof typeof labels;
 
 const LENGTHS = Array.from({ length: 24 }, (_, i) => (i + 1) * 30);
 

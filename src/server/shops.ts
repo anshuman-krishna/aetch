@@ -27,7 +27,7 @@ const shopLine = {
   },
 } satisfies Prisma.ShopSelect;
 
-export type ShopLine = Prisma.ShopGetPayload<{ select: typeof shopLine }>;
+type ShopLine = Prisma.ShopGetPayload<{ select: typeof shopLine }>;
 
 export const shopFilters = z.object({
   city: z.string().trim().max(80).optional().catch(undefined),

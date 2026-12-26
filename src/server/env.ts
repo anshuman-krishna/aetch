@@ -53,7 +53,7 @@ const schema = z
     { when: () => true },
   );
 
-export type Env = z.infer<typeof schema>;
+type Env = z.infer<typeof schema>;
 
 export function parseEnv(source: Record<string, string | undefined>): Env {
   // `KEY=` in a .env file means "not set"

@@ -28,7 +28,7 @@ export function readSpot(text: string): Spot | null {
 export const writeSpot = ({ latitude, longitude }: Spot) =>
   `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 
-export interface Frame {
+interface Frame {
   x: number;
   y: number;
   width: number;

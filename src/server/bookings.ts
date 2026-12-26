@@ -44,7 +44,7 @@ const bookable = {
   },
 } satisfies Prisma.ArtistSelect;
 
-export type Bookable = Prisma.ArtistGetPayload<{ select: typeof bookable }>;
+type Bookable = Prisma.ArtistGetPayload<{ select: typeof bookable }>;
 
 export async function findBookable(slug: string, tx: Pick<Tx, 'artist'> = db) {
   return tx.artist.findFirst({ where: { slug, user: { suspendedAt: null } }, select: bookable });

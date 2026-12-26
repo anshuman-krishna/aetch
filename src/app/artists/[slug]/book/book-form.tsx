@@ -14,7 +14,7 @@ import { Select } from '@/ui/select';
 import { SendForm } from '@/ui/send-form';
 import { Times, type OpenTimes } from './times';
 
-export interface Offer extends OpenTimes {
+interface Offer extends OpenTimes {
   minutes: number;
   sittings: number;
   hours: { from: number; to: number };

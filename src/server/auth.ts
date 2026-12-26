@@ -117,7 +117,7 @@ function config(): AuthConfig {
   };
 }
 
-export type Way = 'google' | 'email';
+type Way = 'google' | 'email';
 
 /** Begins a sign-in and returns where to go next, along with the cookies that go with it. */
 export async function startSignIn(way: Way, fields: Record<string, string>) {

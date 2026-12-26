@@ -24,7 +24,7 @@ import {
 } from './kit';
 
 /** A leaf growing upwards from 0,0, black down one side. */
-export function leaf(
+function leaf(
   clip: (d: string, inside: string) => string,
   long = 260,
   wide = 85,
@@ -55,7 +55,7 @@ export function leaf(
 }
 
 /** Three rings of petals and a curl in the middle, origin at the centre. */
-export function roseHead(clip: (d: string, inside: string) => string, colour = RED) {
+function roseHead(clip: (d: string, inside: string) => string, colour = RED) {
   const petal = (r: number, w: number, seed: number) => {
     const d = curve(
       [

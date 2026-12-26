@@ -50,7 +50,7 @@ export const wallFilters = z.object({
   page: z.coerce.number().int().min(1).max(500).catch(1),
 });
 
-export type WallFilters = z.output<typeof wallFilters>;
+type WallFilters = z.output<typeof wallFilters>;
 
 export const PER_SHEET = 24;
 

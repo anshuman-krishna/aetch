@@ -1,4 +1,4 @@
-export interface Entry {
+interface Entry {
   uid: string;
   /** when it was written down */
   stamp: Date;
