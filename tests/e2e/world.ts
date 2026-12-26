@@ -4,7 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { Client } from 'pg';
 
-export const port = Number(process.env.PORT ?? 3000);
+// not 3000: a dev server that happens to run there would be taken for the one of the tests
+export const port = Number(process.env.PORT ?? 3100);
 export const smtpPort = port + 1;
 export const drawingPort = port + 2;
 export const databaseUrl =
