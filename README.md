@@ -3,6 +3,8 @@
 alright, so a freelance client recently asked me, "what if someone could see a tattoo on their body before actually getting it done?"
 that one question turned into this. you find a drawing, wear it on a photo of your own arm at its real size, print the stencil, and book the person who drew it. it started as a quick idea and kept growing because the problem space kept growing.
 
+![a stag beetle on a forearm, 9 cm wide, next to sliders for its size, its angle and the years](docs/try-on.webp)
+
 ### running it
 
 node 22.12 or newer, and docker for postgres.
@@ -29,9 +31,13 @@ this is the part i care about most. all of it runs in the browser, and the photo
 
 the maths for this is in `src/tryon` and `src/stencil`, plain functions with tests, no canvas in sight.
 
+![the flash wall, most pinned first](docs/flash.webp)
+
 ### the rest
 
 flash hangs on a wall with plate numbers, and one-offs are gone once somebody has them. artists have a page with their hours, finished work, reviews and an hourly rate. shops have a page, a team that has to say yes, and a spot on a map that is drawn here and not loaded from anywhere. there is a wall for posts, messages that arrive without a reload, notes about aftercare, a list of conventions, and a page where you describe a tattoo and get a first drawing of it. artists see which of their drawings people stop at. anybody can close the door on somebody, report something, or delete their account with everything in it.
+
+![asking an artist for a time: what, how wide, where, and when they are free](docs/book.webp)
 
 booking works in the artist's time zone. asking for a time holds it for three days, and nobody else can have it. that is not a promise in the code but an exclusion constraint in postgres, and there is a test where twenty people press the button at once.
 
@@ -57,7 +63,8 @@ booking works in the artist's time zone. asking for a time holds it for three da
 
 ```
 npm test             # needs the database from setup, makes its own copies of it
-npm run test:e2e     # after npm run build
+npm run test:e2e     # after npm run build, and npx playwright install chromium once
+npm run pictures     # takes the ones up there again, also after a build
 ```
 
 ### not in here
