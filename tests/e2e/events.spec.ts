@@ -54,7 +54,7 @@ test('an admin puts a convention up and takes it down', async ({ page, be }, { p
   await page.goto('/events');
   await page.getByRole('link', { name: 'Add one' }).click();
   await page.getByLabel('Name').fill(name);
-  await page.getByLabel('City').fill('Ghent');
+  await page.getByRole('textbox', { name: 'City' }).fill('Ghent');
   await page.getByLabel('Country').fill('Belgium');
   await page.getByLabel('Opens, day').fill('2031-05-02');
   await page.getByLabel('Opens, time').fill('11:00');

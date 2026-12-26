@@ -25,7 +25,7 @@ test('a new person gets in by mail, and the link works once', async ({ page }, {
   await expect(page).toHaveURL('/settings');
   await expect(page.getByText(address)).toBeVisible();
 
-  await page.locator('summary', { hasText: 'Your account' }).click();
+  await page.getByRole('banner').locator('summary').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible();
   await page.goto(link);

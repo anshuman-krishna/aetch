@@ -24,7 +24,8 @@ test('the front page puts a drawing on an arm before anybody signs in', async ({
   await expect(page.getByRole('button', { name: new RegExp(`^${title}\\. Arrow`) })).toBeVisible();
 });
 
-test('it follows one drawing to a free time with the one who drew it', async ({ page }) => {
+test('it follows one drawing to a free time with the one who drew it', async ({ page, be }) => {
+  await be('sana');
   await page.goto('/');
   const journey = page.getByRole('region', { name: 'One drawing, all the way' });
   await expect(journey.getByRole('img', { name: /^The stencil of/ })).toBeVisible();

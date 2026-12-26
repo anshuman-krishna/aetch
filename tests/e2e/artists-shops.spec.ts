@@ -4,7 +4,7 @@ test('somebody finds an artist by what they do and where', async ({ page }) => {
   await page.goto('/artists');
   await page.getByLabel('Style').selectOption({ label: 'dotwork' });
   await expect(page).toHaveURL(/style=DOTWORK/);
-  await page.getByLabel('City').selectOption({ label: 'Berlin' });
+  await page.getByRole('combobox', { name: 'City' }).selectOption({ label: 'Berlin' });
   await expect(page).toHaveURL(/city=Berlin/);
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'Alma Lindqvist' })).toBeVisible();
@@ -68,7 +68,7 @@ test('somebody opens a shop and puts it on the map', async ({ page, be, context 
   await context.setGeolocation({ latitude: 48.8809, longitude: 2.3553, accuracy: 12 });
   await page.goto('/welcome/shop');
   await page.getByLabel('What it is called').fill(name);
-  await page.getByLabel('City').fill('Paris');
+  await page.getByRole('textbox', { name: 'City' }).fill('Paris');
   await page.getByLabel('Country').fill('France');
   await page.getByRole('button', { name: 'I am here' }).click();
   await expect(page.getByLabel('Where on the map')).toHaveValue('48.88090, 2.35530');
