@@ -156,6 +156,60 @@ export default async function Settings() {
           </ul>
         </section>
       )}
+      <section aria-labelledby="leaving" className="border-t border-ink p-4 sm:p-6">
+        <h2 id="leaving" className="text-xl font-semibold">
+          Leaving
+        </h2>
+        <details className="mt-3">
+          <summary className="cursor-pointer text-red underline underline-offset-4">
+            Delete your account
+          </summary>
+          <SendForm
+            to="/api/me"
+            method="DELETE"
+            submit="Delete it for good"
+            look="red"
+            className="mt-4 grid gap-5"
+          >
+            <p className="max-w-prose">
+              Everything goes: what you put up and said, your pictures, messages and pins
+              {me.artist && ', your flash and your artist page'}
+              {me.shop && ', the page of your shop'}. Bookings still ahead are called off, and the
+              other side hears about it. Artists keep the day and the price of what is over, without
+              your name on it, and if a moderator ever had to step in, their log keeps that. Nobody
+              can bring any of it back.
+            </p>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label={`Type ${me.username} to go on`}>
+                {(ids) => (
+                  <input
+                    {...ids}
+                    name="username"
+                    required
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="field"
+                  />
+                )}
+              </Field>
+              {me.twoFactor === 'passed' && (
+                <Field label="A code from your phone">
+                  {(ids) => (
+                    <input
+                      {...ids}
+                      name="code"
+                      required
+                      autoComplete="one-time-code"
+                      className="field"
+                    />
+                  )}
+                </Field>
+              )}
+            </div>
+          </SendForm>
+        </details>
+      </section>
     </Page>
   );
 }

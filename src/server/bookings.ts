@@ -374,7 +374,7 @@ export async function moveBooking(me: Me, id: string, { to, note, price, minutes
         },
         tx,
       );
-      return letterMoved(id, to, side, tx, word);
+      return letterMoved(id, to, side, tx, { note: word });
     });
     post([mail]);
   } catch (err) {
@@ -390,13 +390,15 @@ interface End {
   /** when it was not them who did it */
   by?: 'system';
   says?: (who: string, when: string) => string;
+  /** the artist and their book are about to go, so there will be no page to look at */
+  gone?: boolean;
 }
 
 /** Ends whatever is still ahead and fits, for one side. Returns the letters to the other. */
 async function endAll(
   tx: Tx,
   where: Prisma.BookingWhereInput,
-  { to, side, by, says = (who, when) => `${who} ${words[to]} ${when}` }: End,
+  { to, side, by, says = (who, when) => `${who} ${words[to]} ${when}`, gone }: End,
 ): Promise<(Mail | null)[]> {
   const ended = await tx.booking.updateManyAndReturn({
     where: { ...where, startsAt: { gt: new Date() } },
@@ -409,8 +411,9 @@ async function endAll(
     const [who, other] = side === 'client' ? [clientName, artist.userId] : [artist.name, clientId];
     if (!other) continue;
     const text = says(who, sayWhen(startsAt, timeZone));
-    await notify(other, { kind: 'BOOKING', text, href: `/bookings/${id}` }, tx);
-    letters.push(await letterMoved(id, to, side, tx));
+    const href = gone ? '/bookings' : `/bookings/${id}`;
+    await notify(other, { kind: 'BOOKING', text, href }, tx);
+    letters.push(await letterMoved(id, to, side, tx, { href }));
   }
   return letters;
 }
@@ -427,7 +430,7 @@ export async function withdraw(tx: Tx, me: string, them: string) {
 }
 
 /** Calls off everything still ahead of somebody who leaves or is shut out. */
-export async function callOff(tx: Tx, userId: string) {
+export async function callOff(tx: Tx, userId: string, { gone = false } = {}) {
   const ahead = { status: { in: ['REQUESTED', 'CONFIRMED'] } } satisfies Prisma.BookingWhereInput;
   const off = {
     to: 'CANCELLED',
@@ -436,7 +439,7 @@ export async function callOff(tx: Tx, userId: string) {
   } as const;
   return [
     ...(await endAll(tx, { ...ahead, clientId: userId }, { ...off, side: 'client' })),
-    ...(await endAll(tx, { ...ahead, artist: { userId } }, { ...off, side: 'artist' })),
+    ...(await endAll(tx, { ...ahead, artist: { userId } }, { ...off, side: 'artist', gone })),
   ];
 }
 

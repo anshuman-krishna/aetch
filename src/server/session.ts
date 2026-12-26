@@ -31,6 +31,12 @@ export function sessionCookie() {
   };
 }
 
+/** Makes the browser forget it. */
+export function noCookie() {
+  const { name, options } = sessionCookie();
+  return `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${options.secure ? '; Secure' : ''}`;
+}
+
 function readCookie(header: string | null, name: string): string | null {
   for (const part of (header ?? '').split(';')) {
     const at = part.indexOf('=');

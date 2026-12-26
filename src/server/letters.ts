@@ -72,7 +72,7 @@ export async function letterMoved(
   to: BookingStatus,
   by: 'client' | 'artist',
   tx: Pick<Tx, 'booking'>,
-  note?: string | null,
+  { note, href = `/bookings/${id}` }: { note?: string | null; href?: string } = {},
 ): Promise<Mail | null> {
   const booking = await read(id, tx);
   const subject = subjects[to];
@@ -94,7 +94,7 @@ export async function letterMoved(
       to === 'CONFIRMED' && price != null && `Price: ${money(price, currency)}`,
       note && `${who} writes:\n${note}`,
       to === 'COMPLETED' && 'If you like, leave a few words for the next person.',
-      link(`/bookings/${id}`),
+      link(href),
     ),
   };
 }

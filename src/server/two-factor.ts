@@ -91,6 +91,11 @@ async function spend(userId: string, code: string): Promise<boolean> {
 
 const wrongCode = () => new HttpError(400, 'that code is wrong or already used');
 
+/** Asks whoever has a second step for it once more, before something that cannot be undone. */
+export async function askAgain(me: Me, code: string | null | undefined) {
+  if (me.twoFactor !== 'off' && !(code && (await spend(me.id, code)))) throw wrongCode();
+}
+
 export async function passTwoFactor(me: Me, code: string) {
   if (!(await spend(me.id, code))) throw wrongCode();
   await db.session.update({ where: { id: me.sessionId }, data: { twoFactorAt: new Date() } });

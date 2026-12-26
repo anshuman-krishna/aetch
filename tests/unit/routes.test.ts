@@ -58,6 +58,7 @@ test('who may call what', async () => {
       "GET /api/live: member",
       "DELETE /api/me/picture: member",
       "PUT /api/me/picture: member",
+      "DELETE /api/me: member",
       "PATCH /api/me: newcomer",
       "DELETE /api/me/sessions: newcomer",
       "POST /api/me/two-factor/recovery: member",
