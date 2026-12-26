@@ -72,6 +72,7 @@ const pages: Row[] = [
   { path: '/settings/two-factor', as: 'noor' },
   { path: '/welcome/artist', as: 'noor' },
   { path: '/welcome/shop', as: 'noor' },
+  { path: '/studio', as: 'tomas' },
   { path: '/studio/bookings', as: 'tomas' },
   { path: '/studio/hours', as: 'tomas' },
   { path: '/studio/flash', as: 'tomas' },

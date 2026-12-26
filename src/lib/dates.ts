@@ -22,6 +22,10 @@ export const sayDay = (at: Date, zone: string) =>
     '',
   );
 
+/** 29 Dec */
+export const sayDayShort = (at: Date, zone = 'UTC') =>
+  say(zone, { day: 'numeric', month: 'short' })(at);
+
 /** How long ago in a few letters, and the date once that says more. */
 export function ago(at: Date): string {
   const minutes = Math.floor((Date.now() - at.getTime()) / 60_000);

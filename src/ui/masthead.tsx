@@ -59,6 +59,7 @@ export async function Masthead() {
     ['/bookings', 'Your bookings'],
     ...(me?.artist
       ? [
+          ['/studio', 'Your numbers'],
           ['/studio/bookings', 'Your book'],
           ['/studio/flash', 'Your flash'],
         ]
