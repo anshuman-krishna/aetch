@@ -60,7 +60,7 @@ export default async function Somebody({ params }: { params: Promise<{ id: strin
     ],
     [
       'So far',
-      `${counts.posts} posts, ${counts.comments} comments, ${counts.bookings} bookings, ${counts.reports} reports made`,
+      `posts ${counts.posts}, comments ${counts.comments}, bookings ${counts.bookings}, reports made ${counts.reports}`,
     ],
     ['Two-factor', person.totpEnabledAt ? 'on' : 'off'],
   ];
