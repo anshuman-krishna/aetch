@@ -7,6 +7,7 @@ export const more = {
   '/draw': 'Describe a tattoo',
   '/welcome/artist': 'For artists',
   '/welcome/shop': 'For shops',
+  '/notes/what-we-keep': 'What we keep',
 };
 
 export const Footer = () => (

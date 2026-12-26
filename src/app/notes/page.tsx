@@ -10,7 +10,11 @@ export const metadata: Metadata = {
 
 export default function Notes() {
   return (
-    <Page narrow title="Notes" note="Before a tattoo, right after it, and twenty years later.">
+    <Page
+      narrow
+      title="Notes"
+      note="Before a tattoo, right after it and twenty years later. And what this site remembers."
+    >
       <ul className="divide-y divide-hair">
         {notes.map(({ slug, title, about }) => (
           <li key={slug} className="relative px-4 py-5 hover:bg-wall sm:px-6">

@@ -40,6 +40,7 @@ const pages: Row[] = [
   { path: '/notes/before-your-first-tattoo' },
   { path: '/notes/aftercare' },
   { path: '/notes/choosing-a-style' },
+  { path: '/notes/what-we-keep' },
   { path: '/notes/anything-else', status: 404 },
   { path: '/no-such-page', status: 404 },
   { path: '/pinned', as: 'noor' },

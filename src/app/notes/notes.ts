@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { aftercare } from './aftercare';
 import { before } from './before';
+import { kept } from './kept';
 import { lasting } from './lasting';
 
 export interface Note {
@@ -13,4 +14,4 @@ export interface Note {
   sources?: [string, string][];
 }
 
-export const notes: Note[] = [before, aftercare, lasting];
+export const notes: Note[] = [before, aftercare, lasting, kept];

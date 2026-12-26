@@ -160,6 +160,11 @@ export default async function Settings() {
         <h2 id="leaving" className="text-xl font-semibold">
           Leaving
         </h2>
+        <p className="mt-2">
+          <Link href="/notes/what-we-keep" className="link">
+            What we keep about you
+          </Link>
+        </p>
         <details className="mt-3">
           <summary className="cursor-pointer text-red underline underline-offset-4">
             Delete your account
