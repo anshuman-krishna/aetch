@@ -44,7 +44,8 @@ model User {
   followers     Follow[]             @relation("following")
   conversations ConversationMember[]
   messages      Message[]
-  notifications Notification[]
+  notifications Notification[]       @relation("to")
+  mentions      Notification[]       @relation("from")
   reports       Report[]
   drawings      Drawing[]
   sheets        Sheet[]
@@ -521,15 +522,19 @@ enum NotificationKind {
 model Notification {
   id        String           @id @default(cuid())
   userId    String
+  /// who it is about, and it goes when they do. empty for what has to stay
+  fromId    String?
   kind      NotificationKind
   text      String
   href      String
   readAt    DateTime?
   createdAt DateTime         @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User  @relation("to", fields: [userId], references: [id], onDelete: Cascade)
+  from User? @relation("from", fields: [fromId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([fromId])
 }
 
 // ---- the wall

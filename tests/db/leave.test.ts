@@ -1,10 +1,19 @@
+import { PUT as join } from '@/app/api/artist/shops/[id]/route';
+import { POST as review } from '@/app/api/bookings/[id]/review/route';
 import { DELETE } from '@/app/api/me/route';
+import { PUT as follow } from '@/app/api/people/[username]/follow/route';
+import { POST as comment } from '@/app/api/posts/[id]/comments/route';
+import { PUT as like } from '@/app/api/posts/[id]/like/route';
+import { POST as report } from '@/app/api/reports/route';
+import { DELETE as takeOff } from '@/app/api/shop/team/[id]/route';
+import { POST as invite } from '@/app/api/shop/team/route';
 import { db } from '@/server/db';
 import { keepPicture } from '@/server/pictures';
 import { sessionFrom } from '@/server/session';
 import { load } from '@/server/storage';
 import { codeAt, newSecret, stepAt } from '@/server/totp';
 import { seal } from '@/server/two-factor';
+import { aClient, anArtist as anOpenBook, done, freeTimes, inHours, request, step } from './diary';
 import { letters } from './letters';
 import { aPicture, ownFolder } from './uploads';
 import { aPerson, call, signedIn } from './world';
@@ -15,7 +24,6 @@ jest.mock('@/server/mail', () => jest.requireActual('./letters'));
 ownFolder();
 beforeEach(letters);
 
-const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000);
 const goodbye = (as: string, username: string, code?: string) =>
   call(DELETE, { as, method: 'DELETE', body: { username, code } });
 
@@ -119,14 +127,6 @@ test('nothing that says who it was stays anywhere, and nobody is left waiting', 
       messages: { create: { senderId: inka.user.id, body: 'See you, Zebulon' } },
     },
   });
-  await db.notification.create({
-    data: {
-      userId: other.id,
-      kind: 'FOLLOW',
-      text: 'Zebulon follows you',
-      href: '/people/zebulon',
-    },
-  });
   const ahead = await aBooking(inka.artistId, me, 'CONFIRMED', 48);
   const done = await aBooking(inka.artistId, me, 'COMPLETED', -48);
   await db.review.create({
@@ -165,6 +165,90 @@ test('nothing that says who it was stays anywhere, and nobody is left waiting', 
   const sent = await letters();
   expect(sent.map(({ to }) => to).sort()).toEqual([inka.user.email, 'zebulon@example.test'].sort());
   for (const key of [avatar, posted, tried]) expect(await load(`${key}/thumb.webp`)).toBeNull();
+});
+
+const newsOf = async ({ user }: { user: { id: string } }) =>
+  db.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'asc' } });
+
+test('what somebody did is no news any more, except that they are gone', async () => {
+  const artist = await anOpenBook();
+  const user = await aPerson({ username: 'quentin', name: 'Quentin' });
+  const as = await signedIn(user);
+  const post = await db.post.create({ data: { authorId: artist.user.id, caption: 'healed' } });
+  const params = { id: post.id };
+  await call(follow, { as, method: 'PUT', params: { username: artist.user.username! } });
+  await call(like, { as, method: 'PUT', params });
+  await call(comment, { as, params, body: { body: 'Quentin was here' } });
+  const ask = async () => {
+    const [soonest] = await freeTimes(artist.slug);
+    const { body } = await request({ user, as }, artist.slug, soonest);
+    return (body.next as string).split('/').at(-1)!;
+  };
+  const [cancelled, sat, ahead] = [await ask(), await ask(), await ask()];
+  await step(as, cancelled, 'CANCELLED');
+  await step(artist.as, sat, 'CONFIRMED');
+  await done(sat);
+  await step(artist.as, sat, 'COMPLETED');
+  await call(review, { as, params: { id: sat }, body: { rating: 5 } });
+
+  const { as: neighbour } = await aClient();
+  const said = await db.comment.findFirstOrThrow({ where: { authorId: user.id } });
+  for (const [target, id] of [
+    ['PERSON', user.id],
+    ['COMMENT', said.id],
+  ]) {
+    const body = { target, id, reason: 'Quentin shouts' };
+    expect((await call(report, { as: neighbour, body })).status).toBe(204);
+  }
+  const before = await newsOf(artist);
+  expect(before.every(({ text }) => text.startsWith('Quentin '))).toBe(true);
+  const kinds = new Set(before.map(({ kind }) => kind));
+  expect([...kinds].sort()).toEqual(['BOOKING', 'COMMENT', 'FOLLOW', 'LIKE', 'REVIEW']);
+
+  expect((await goodbye(as, 'quentin')).status).toBe(200);
+  expect(await newsOf(artist)).toMatchObject([
+    { href: `/bookings/${ahead}`, text: expect.stringMatching(/^Quentin is not here any more/) },
+  ]);
+  expect(await whereIs('Quentin')).toEqual(['Notification']);
+  expect(await whereIs(user.id)).toEqual([]);
+  // nobody has to look into what is gone
+  expect(await db.report.count()).toBe(0);
+});
+
+test('nor is what an artist and their shop did', async () => {
+  const boss = await anOpenBook({ name: 'Boss' });
+  const [hand, wanted, client] = [await anOpenBook(), await anOpenBook(), await aClient()];
+  const { as } = boss;
+  const shop = await db.shop.create({
+    data: {
+      name: 'Boss and Sons',
+      slug: 'boss-and-sons',
+      city: 'Porto',
+      country: 'Portugal',
+      ownerId: boss.user.id,
+    },
+  });
+  for (const { slug } of [hand, wanted])
+    expect((await call(invite, { as, body: { artist: slug, role: 'GUEST' } })).status).toBe(204);
+  await call(join, { as: hand.as, method: 'PUT', params: { id: shop.id } });
+  await call(takeOff, { as, method: 'DELETE', params: { id: hand.artist.id } });
+  const [soonest] = await freeTimes(boss.slug);
+  const { body } = await request(client, boss.slug, soonest);
+  await step(as, (body.next as string).split('/').at(-1)!, 'CONFIRMED');
+  expect((await newsOf(client)).map(({ text }) => text)).toEqual([
+    expect.stringMatching(/^Boss said yes to /),
+  ]);
+  expect((await newsOf(hand)).map(({ text }) => text)).toEqual([
+    'Boss and Sons would like you on their team',
+    'Boss and Sons took you off their team',
+  ]);
+  expect(await newsOf(wanted)).toHaveLength(1);
+
+  expect((await goodbye(as, boss.user.username!)).status).toBe(200);
+  expect((await newsOf(client)).map(({ text }) => text)).toEqual([
+    expect.stringMatching(/^Boss is not here any more/),
+  ]);
+  expect([...(await newsOf(hand)), ...(await newsOf(wanted))]).toEqual([]);
 });
 
 test('an artist and their shop go too, and whoever had something there is told', async () => {

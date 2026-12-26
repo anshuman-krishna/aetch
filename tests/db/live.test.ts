@@ -66,7 +66,7 @@ test('a page hears about its own news and nothing of anybody else’s', async ()
   // whoever wrote it may have a second page open
   expect(await mine.hears()).toMatch(/^0\.0\.\d+$/);
   // had the third page been told about the message, that would come before this
-  await notify(third.id, { kind: 'SHOP', text: 'hello', href: '/' });
+  await notify(third.id, { kind: 'SHOP', text: 'hello', href: '/', from: null });
   expect(await other.hears()).toBe('0.1.0');
 });
 
@@ -80,7 +80,7 @@ test('what is taken back was never said', async () => {
       throw new Error('no');
     })
     .catch(() => {});
-  await notify(person.id, { kind: 'SHOP', text: 'hello', href: '/' });
+  await notify(person.id, { kind: 'SHOP', text: 'hello', href: '/', from: null });
   expect(await page.hears()).toBe('0.1.0');
 });
 

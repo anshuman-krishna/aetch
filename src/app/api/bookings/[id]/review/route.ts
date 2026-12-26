@@ -1,5 +1,6 @@
 import { nameOf } from '@/lib/people';
 import { byId, reviewFields } from '@/lib/schemas';
+import { blockBetween } from '@/server/blocks';
 import { db, isUniqueClash } from '@/server/db';
 import { notify } from '@/server/notices';
 import { HttpError, notFound, route } from '@/server/route';
@@ -21,6 +22,8 @@ export const POST = route(
         await tx.review.create({
           data: { ...body, bookingId: params.id, artistId: artist.id, authorId: me.id },
         });
+        // who closed the door does not hear about it, but it is on their page
+        if ((await blockBetween(me.id, artist.userId, tx)).theirs) return;
         await notify(
           artist.userId,
           {

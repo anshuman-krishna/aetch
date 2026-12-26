@@ -274,6 +274,7 @@ async function appointments() {
       data: {
         ...about,
         userId: artist.userId,
+        fromId: idOf.get(client)!,
         text: `${name} asks for ${when}`,
         createdAt: asked,
         readAt: status === 'REQUESTED' ? null : answered,
@@ -285,6 +286,7 @@ async function appointments() {
         data: {
           ...about,
           userId: idOf.get(client)!,
+          fromId: artist.userId,
           text: `${artist.name} ${said} ${when}`,
           createdAt: answered,
         },
@@ -379,6 +381,7 @@ async function talk() {
         .filter(({ who }) => who !== author)
         .map(({ who, body, at }) => ({
           userId: idOf.get(author)!,
+          fromId: idOf.get(who)!,
           kind: 'COMMENT',
           text: `${names.get(who)} on your post: ${body}`,
           href: `/wall/${id}`,

@@ -165,7 +165,7 @@ export async function expireHolds(tx: Tx, artistId?: string) {
   const gone = await tx.booking.updateManyAndReturn({
     where: { artistId, status: 'REQUESTED', holdUntil: { lte: new Date() } },
     data: { status: 'EXPIRED', tryOnId: null },
-    select: { id: true, clientId: true, artist: { select: { name: true } } },
+    select: { id: true, clientId: true, artist: { select: { name: true, userId: true } } },
   });
   for (const { id, clientId, artist } of gone) {
     await tx.bookingEvent.create({ data: { bookingId: id, status: 'EXPIRED', by: 'system' } });
@@ -176,6 +176,7 @@ export async function expireHolds(tx: Tx, artistId?: string) {
           kind: 'BOOKING',
           text: `${artist.name} did not answer in time. The booking request has run out.`,
           href: `/bookings/${id}`,
+          from: artist.userId,
         },
         tx,
       );
@@ -255,6 +256,7 @@ export async function book(me: Me, ask: z.output<typeof bookingFields>) {
           kind: 'BOOKING',
           text: `${nameOf(me)} asks for ${sayWhen(startsAt, artist.timeZone)}`,
           href: `/bookings/${booking.id}`,
+          from: me.id,
         },
         tx,
       );
@@ -371,6 +373,7 @@ export async function moveBooking(me: Me, id: string, { to, note, price, minutes
           kind: 'BOOKING',
           text: `${who} ${words[to]} ${sayWhen(startsAt, timeZone)}`,
           href: `/bookings/${id}`,
+          from: me.id,
         },
         tx,
       );
@@ -408,11 +411,16 @@ async function endAll(
   const letters = [];
   for (const { id, clientId, clientName, startsAt, timeZone, artist } of ended) {
     await tx.bookingEvent.create({ data: { bookingId: id, status: to, by: by ?? side } });
-    const [who, other] = side === 'client' ? [clientName, artist.userId] : [artist.name, clientId];
+    const [who, whose, other] =
+      side === 'client'
+        ? [clientName, clientId, artist.userId]
+        : [artist.name, artist.userId, clientId];
     if (!other) continue;
     const text = says(who, sayWhen(startsAt, timeZone));
     const href = gone ? '/bookings' : `/bookings/${id}`;
-    await notify(other, { kind: 'BOOKING', text, href }, tx);
+    // that somebody is not here any more has to be there when they are gone
+    const from = by === 'system' ? null : whose;
+    await notify(other, { kind: 'BOOKING', text, href, from }, tx);
     letters.push(await letterMoved(id, to, side, tx, { href }));
   }
   return letters;
@@ -452,7 +460,7 @@ export async function partWays(shopId: string, artistId: string, by: 'shop' | 'a
     where: { shopId_artistId: { shopId, artistId } },
     select: {
       acceptedAt: true,
-      shop: { select: { name: true } },
+      shop: { select: { name: true, ownerId: true } },
       artist: { select: { name: true, slug: true, userId: true } },
     },
   });
@@ -480,13 +488,19 @@ export async function partWays(shopId: string, artistId: string, by: 'shop' | 'a
             kind: 'BOOKING',
             text: `${artist.name} is no longer at ${shop.name}. Ask them where your appointment will be.`,
             href: `/bookings/${id}`,
+            from: artist.userId,
           },
           tx,
         );
     if (by === 'shop' && member.acceptedAt)
       await notify(
         artist.userId,
-        { kind: 'SHOP', text: `${shop.name} took you off their team`, href: '/studio/profile' },
+        {
+          kind: 'SHOP',
+          text: `${shop.name} took you off their team`,
+          href: '/studio/profile',
+          from: shop.ownerId,
+        },
         tx,
       );
   });

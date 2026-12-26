@@ -181,8 +181,8 @@ test('writing to one new person after another ends at ten an hour', async () => 
 test('notices are seen by whoever they are for, all of them or those about one page', async () => {
   const [me, other] = [await somebody(), await somebody()];
   for (const { id } of [me, me, other])
-    await notify(id, { kind: 'BOOKING', text: 'yes', href: '/bookings/one' });
-  await notify(me.id, { kind: 'REVIEW', text: 'five of five', href: '/artists/me' });
+    await notify(id, { kind: 'BOOKING', text: 'yes', href: '/bookings/one', from: null });
+  await notify(me.id, { kind: 'REVIEW', text: 'five of five', href: '/artists/me', from: null });
   expect(await newsFor(me.id)).toMatchObject({ notices: 3 });
   await call(seen, { as: me.as, body: { href: '/bookings/one' } });
   expect(await newsFor(me.id)).toMatchObject({ notices: 1 });

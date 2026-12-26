@@ -19,7 +19,12 @@ export const PUT = route({ who: 'artist', params: byId }, async ({ me, params })
     });
     await notify(
       shop.ownerId,
-      { kind: 'SHOP', text: `${artist.name} joined your team`, href: '/studio/shop' },
+      {
+        kind: 'SHOP',
+        text: `${artist.name} joined your team`,
+        href: '/studio/shop',
+        from: me.id,
+      },
       tx,
     );
   });

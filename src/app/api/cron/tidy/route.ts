@@ -12,7 +12,9 @@ export const GET = route({ who: 'cron', limit: false }, async () => {
     db.session.deleteMany({ where: { expires: past } }),
     db.verificationToken.deleteMany({ where: { expires: past } }),
     db.rateLimit.deleteMany({ where: { resetsAt: past } }),
-    db.notification.deleteMany({ where: { readAt: { lt: daysAgo(60) } } }),
+    db.notification.deleteMany({
+      where: { OR: [{ readAt: { lt: daysAgo(60) } }, { createdAt: { lt: daysAgo(365) } }] },
+    }),
   ]);
   return {
     requests,

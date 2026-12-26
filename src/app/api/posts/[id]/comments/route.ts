@@ -32,7 +32,12 @@ export const POST = route(
       if (author.id !== me.id)
         await notify(
           author.id,
-          { kind: 'COMMENT', text: `${nameOf(me)} on your post: ${start}`, href: `/wall/${id}` },
+          {
+            kind: 'COMMENT',
+            text: `${nameOf(me)} on your post: ${start}`,
+            href: `/wall/${id}`,
+            from: me.id,
+          },
           tx,
         );
     });

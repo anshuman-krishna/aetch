@@ -70,11 +70,12 @@ function Kept() {
       <ul>
         <li>What you take down is gone, the file as well.</li>
         <li>You are signed out {SESSION_DAYS} days after you signed in.</li>
-        <li>News you have read is thrown out after two months.</li>
+        <li>News goes two months after you have read it, and after a year in any case.</li>
         <li>
           Delete your account in the <Link href="/settings">settings</Link> and all of it goes.
           Artists keep the day and the price of what they did for you, and a review stays on their
-          page, both without your name. If a moderator ever had to step in, their log keeps that.
+          page, both without your name. Whoever was still waiting for you hears by name that it is
+          off. If a moderator ever had to step in, their log keeps that.
         </li>
       </ul>
     </>

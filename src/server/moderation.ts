@@ -204,7 +204,7 @@ export async function decide(
       const why = note ? `: ${note}` : '';
       await notify(
         thing.owner.id,
-        { kind: 'HOUSE', text: `We took down ${thing.what}${why}`, href: '/notices' },
+        { kind: 'HOUSE', text: `We took down ${thing.what}${why}`, href: '/notices', from: null },
         tx,
       );
     }

@@ -32,7 +32,7 @@ export const PUT = route({ who: 'member', params: byId }, async ({ me, params: {
     if (count && author.id !== me.id)
       await noticeOnce(
         author.id,
-        { kind: 'LIKE', text: `${nameOf(me)} likes your post`, href: `/wall/${id}` },
+        { kind: 'LIKE', text: `${nameOf(me)} likes your post`, href: `/wall/${id}`, from: me.id },
         tx,
       );
     return changeBy(tx, id, count);

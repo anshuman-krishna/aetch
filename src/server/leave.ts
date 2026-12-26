@@ -51,9 +51,15 @@ export async function leave(me: Me) {
     });
     await tx.booking.updateMany({ where: { clientId: id }, data: NOBODY });
     await tx.conversation.deleteMany({ where: { members: { some: { userId: id } } } });
-    await tx.notification.deleteMany({
-      where: { href: { in: [`/people/${me.username}`, `/messages/${me.username}`] } },
-    });
+    // there is nothing left to look into, and what people wrote in a report may well name them
+    await tx.$executeRaw`
+      DELETE FROM "Report" WHERE "targetId" = ${id} OR "targetId" IN (
+        SELECT "id" FROM "Design" WHERE "artistId" = ${me.artist?.id ?? ''}
+        UNION ALL
+        SELECT "id" FROM "Post" WHERE "authorId" = ${id}
+        UNION ALL
+        SELECT c."id" FROM "Comment" c JOIN "Post" p ON p."id" = c."postId"
+        WHERE c."authorId" = ${id} OR p."authorId" = ${id})`;
 
     const team = await tx.shopMember.findMany({
       where: {
@@ -70,6 +76,7 @@ export async function leave(me: Me) {
           kind: 'SHOP',
           text: `${shop.name} has closed its page. Bookings you had there no longer say where.`,
           href: '/studio/bookings',
+          from: null,
         },
         tx,
       );

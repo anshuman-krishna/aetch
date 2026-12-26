@@ -459,6 +459,22 @@ test('the clean-up closes what ran out and needs its secret', async () => {
   expect(await booking()).toMatchObject({ status: 'EXPIRED' });
 });
 
+test('old news is thrown out, sooner when it was read', async () => {
+  const { id: userId } = await aPerson();
+  const day = (days: number) => inHours(-24 * days);
+  await db.notification.createMany({
+    data: [
+      { text: 'read long ago', createdAt: day(90), readAt: day(61) },
+      { text: 'read', createdAt: day(90), readAt: day(59) },
+      { text: 'waiting', createdAt: day(364) },
+      { text: 'never looked at', createdAt: day(366) },
+    ].map((notice) => ({ ...notice, userId, kind: 'LIKE', href: '/wall' })),
+  });
+  await call(tidy, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+  const left = await db.notification.findMany({ where: { userId }, orderBy: { text: 'asc' } });
+  expect(left.map(({ text }) => text)).toEqual(['read', 'waiting']);
+});
+
 describe('where it will be, and who reads along', () => {
   const aShop = async (name: string, city = 'Lisbon') => {
     const owner = await aPerson();

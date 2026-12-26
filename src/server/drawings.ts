@@ -73,7 +73,7 @@ async function finish(id: string, userId: string, ask: Ask) {
   const { count } = await db.drawing.updateMany({ where: { id }, data: { status, imageKey } });
   // it can be thrown away while it is still being drawn
   if (!count) return dropPicture(imageKey);
-  await notify(userId, { kind: 'DRAWING', text: outcomes[status], href: '/draw' });
+  await notify(userId, { kind: 'DRAWING', text: outcomes[status], href: '/draw', from: null });
 }
 
 /** Takes the order and answers at once. The drawing itself takes a minute or two. */

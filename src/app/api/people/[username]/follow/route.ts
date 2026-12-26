@@ -25,7 +25,12 @@ export const PUT = route({ who: 'member', params: byUsername }, async ({ me, par
     if (count)
       await noticeOnce(
         them.id,
-        { kind: 'FOLLOW', text: `${nameOf(me)} follows you`, href: `/people/${me.username}` },
+        {
+          kind: 'FOLLOW',
+          text: `${nameOf(me)} follows you`,
+          href: `/people/${me.username}`,
+          from: me.id,
+        },
         tx,
       );
   });

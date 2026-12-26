@@ -32,7 +32,12 @@ export const POST = route({ who: 'shop', limit: 'invite', body }, async ({ me, b
     const { name } = await tx.shop.findUniqueOrThrow({ where: { id: me.shop.id } });
     await notify(
       artist.user.id,
-      { kind: 'SHOP', text: `${name} would like you on their team`, href: '/studio/profile' },
+      {
+        kind: 'SHOP',
+        text: `${name} would like you on their team`,
+        href: '/studio/profile',
+        from: me.id,
+      },
       tx,
     );
   });
