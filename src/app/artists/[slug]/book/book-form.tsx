@@ -160,7 +160,7 @@ export function BookForm(props: Props) {
           <fieldset>
             <legend className="caps">Show them how it looks on you</legend>
             <p className="mt-1 text-sm text-soft">
-              Only {artist.name} can open the picture, and only while the booking stands.
+              Only {artist.name} can open the picture, and only until the day after.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <TryOnChoice value="" title="No picture" chosen={!tryOn}>

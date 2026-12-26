@@ -6,9 +6,11 @@ import { GET as slots } from '@/app/api/artists/[slug]/slots/route';
 import { GET as calendarFile } from '@/app/api/bookings/[id]/calendar/route';
 import { POST as review } from '@/app/api/bookings/[id]/review/route';
 import { GET as tidy } from '@/app/api/cron/tidy/route';
+import { GET as file } from '@/app/files/[kind]/[id]/[size]/route';
 import { addDays, dayIn } from '@/lib/clock';
 import { daysOffOf, openMoves } from '@/server/bookings';
 import { db, violates } from '@/server/db';
+import { keepPicture } from '@/server/pictures';
 import {
   aBooking,
   aClient,
@@ -22,12 +24,14 @@ import {
   step,
 } from './diary';
 import { letters } from './letters';
+import { aPicture, ownFolder } from './uploads';
 import { call } from './world';
 
 jest.mock('next/server', () => jest.requireActual('./letters'));
 jest.mock('@/server/mail', () => jest.requireActual('./letters'));
 
 beforeEach(letters);
+ownFolder();
 
 let count = 0;
 
@@ -332,28 +336,53 @@ describe('what happens next', () => {
     ]);
   });
 
-  test('the artist sees the try-on only while something may come of it', async () => {
+  test('the artist can open the try-on until the day after, through /files as well', async () => {
     const client = await aClient();
-    const picture = () =>
-      db.tryOn.create({ data: { userId: client.user.id, imageKey: 'tryons/b', widthCm: 8 } });
-    const outcomes = { DECLINED: null, CONFIRMED: 'kept', NO_SHOW: null, COMPLETED: 'kept' };
-    for (const [to, link] of Object.entries(outcomes)) {
+    const open = async (as: string, imageKey: string) => {
+      const [kind, id] = imageKey.split('/');
+      const { status, headers } = await call(file, { as, params: { kind, id, size: 'thumb' } });
+      // neither browser may keep a copy of what can be taken back
+      if (status === 200) expect(headers.get('cache-control')).toBe('private, no-store');
+      return status;
+    };
+    const withPicture = async () => {
+      const { key: imageKey } = await keepPicture('tryons', await aPicture());
+      const { id: tryOn } = await db.tryOn.create({
+        data: { userId: client.user.id, imageKey, widthCm: 8 },
+      });
       const { artist, slug, as } = await anArtist();
-      const { id: tryOn } = await picture();
       const [startsAt] = await freeTimes(slug);
-      const res = await request(client, slug, startsAt, { tryOn, idea: null });
-      expect(res.status).toBe(200);
+      expect((await request(client, slug, startsAt, { tryOn, idea: null })).status).toBe(200);
       const { id } = await db.booking.findFirstOrThrow({ where: { artistId: artist.id } });
-      if (to === 'NO_SHOW' || to === 'COMPLETED') {
+      const linked = async () => !!(await db.booking.findUniqueOrThrow({ where: { id } })).tryOnId;
+      return { as, id, imageKey, linked };
+    };
+
+    for (const to of ['DECLINED', 'NO_SHOW', 'COMPLETED']) {
+      const { as, id, imageKey, linked } = await withPicture();
+      expect(await open(as, imageKey)).toBe(200);
+      if (to !== 'DECLINED') {
         await step(as, id, 'CONFIRMED');
+        expect(await open(as, imageKey)).toBe(200);
         await done(id);
+        expect(await open(as, imageKey)).toBe(200);
       }
       expect((await step(as, id, to)).status).toBe(204);
-      const { tryOnId } = await db.booking.findUniqueOrThrow({ where: { id } });
-      expect(tryOnId).toBe(link && tryOn);
-      // and it can go along with the next request
-      if (!link) expect(await db.booking.count({ where: { tryOnId: tryOn } })).toBe(0);
+      expect([await open(as, imageKey), await linked()]).toEqual([404, false]);
+      expect(await open(client.as, imageKey)).toBe(200);
     }
+
+    // nobody pressed anything, and the day has passed
+    const { as, id, imageKey, linked } = await withPicture();
+    await step(as, id, 'CONFIRMED');
+    await db.booking.update({
+      where: { id },
+      data: { startsAt: inHours(-28), endsAt: inHours(-25) },
+    });
+    expect([await open(as, imageKey), await linked()]).toEqual([404, true]);
+    await call(tidy, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+    expect(await linked()).toBe(false);
+    expect(await open(client.as, imageKey)).toBe(200);
   });
 
   test('done or missed only after it started, cancelled only before', async () => {

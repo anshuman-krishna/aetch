@@ -1,5 +1,5 @@
 import { daysAgo } from '@/lib/dates';
-import { expireHolds } from '@/server/bookings';
+import { dropPictures, expireHolds } from '@/server/bookings';
 import { db } from '@/server/db';
 import { route } from '@/server/route';
 
@@ -7,7 +7,8 @@ import { route } from '@/server/route';
 export const GET = route({ who: 'cron', limit: false }, async () => {
   const past = { lt: new Date() };
   const requests = await db.$transaction((tx) => expireHolds(tx));
-  const [sessions, links, counters, notices] = await db.$transaction([
+  const [pictures, sessions, links, counters, notices] = await db.$transaction([
+    dropPictures(),
     db.session.deleteMany({ where: { expires: past } }),
     db.verificationToken.deleteMany({ where: { expires: past } }),
     db.rateLimit.deleteMany({ where: { resetsAt: past } }),
@@ -15,6 +16,7 @@ export const GET = route({ who: 'cron', limit: false }, async () => {
   ]);
   return {
     requests,
+    pictures: pictures.count,
     sessions: sessions.count,
     links: links.count,
     counters: counters.count,

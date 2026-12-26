@@ -1,7 +1,7 @@
 import type { BookingStatus, Prisma } from '@prisma/client';
 import type { z } from 'zod';
 import { addDays, dayIn, MINUTE, weekdayOf, type Day } from '@/lib/clock';
-import { sayWhen } from '@/lib/dates';
+import { daysAgo, sayWhen } from '@/lib/dates';
 import { estimate, sitting } from '@/lib/estimate';
 import { nameOf } from '@/lib/people';
 import type { bookingFields, bookingStep, jobFields } from '@/lib/schemas';
@@ -284,6 +284,23 @@ export function openMoves(side: Side, { status, startsAt }: { status: string; st
   });
 }
 
+/**
+ * The artist sees the picture of somebody's skin while there is something to do on it, and it is
+ * gone the day after, whether or not anybody has pressed a button.
+ */
+export const mayLook = () =>
+  ({
+    status: { in: ['REQUESTED', 'CONFIRMED'] },
+    endsAt: { gt: daysAgo(1) },
+  }) satisfies Prisma.BookingWhereInput;
+
+/** Lets go of the pictures that came along with bookings that are over. */
+export const dropPictures = () =>
+  db.booking.updateMany({
+    where: { tryOnId: { not: null }, NOT: mayLook() },
+    data: { tryOnId: null },
+  });
+
 const words: Record<Step['to'], string> = {
   CONFIRMED: 'said yes to',
   DECLINED: 'said no to',
@@ -306,7 +323,6 @@ export async function moveBooking(me: Me, id: string, { to, note, price, minutes
   const { startsAt, timeZone } = booking;
   const now = new Date();
   const yes = to === 'CONFIRMED';
-  const falls = to !== 'CONFIRMED' && to !== 'COMPLETED';
   const [who, other] =
     side === 'client'
       ? [booking.clientName, booking.artist.userId]
@@ -325,8 +341,7 @@ export async function moveBooking(me: Me, id: string, { to, note, price, minutes
           status: to,
           ...(yes && price != null && { price }),
           ...(yes && minutes && { endsAt: new Date(startsAt.getTime() + minutes * MINUTE) }),
-          // the artist only sees the picture of somebody's skin while there is something to do on it
-          ...(falls && { tryOnId: null }),
+          ...(!yes && { tryOnId: null }),
         },
       });
       if (!count) throw new HttpError(409, 'this booking has moved on, have another look at it');

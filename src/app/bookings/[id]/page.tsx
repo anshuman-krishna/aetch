@@ -7,7 +7,7 @@ import { placeOf, sayWhen } from '@/lib/dates';
 import { palettes, placements } from '@/lib/labels';
 import { money } from '@/lib/places';
 import { blockBetween } from '@/server/blocks';
-import { openMoves, type Side } from '@/server/bookings';
+import { mayLook, openMoves, type Side } from '@/server/bookings';
 import { db } from '@/server/db';
 import { hasNews } from '@/server/notices';
 import { requireViewer } from '@/server/viewer';
@@ -62,6 +62,11 @@ export default async function Booking({ params }: { params: Promise<{ id: string
   const names = { client: clientName, artist: artist.name, system: '' };
   const place = artist.city ?? placeOf(timeZone);
   const moves = side ? openMoves(side, booking) : [];
+  const picture =
+    side === 'client' ||
+    (side === 'artist' && (await db.booking.count({ where: { id, ...mayLook() } })))
+      ? tryOn
+      : null;
   const other = side === 'client' ? artist.user : side && client;
   const blocked = other && (await blockBetween(me.id, other.id));
   const name = side === 'client' ? artist.name : clientName;
@@ -161,7 +166,7 @@ export default async function Booking({ params }: { params: Promise<{ id: string
       {(await hasNews(me.id, `/bookings/${id}`)) && <Seen href={`/bookings/${id}`} />}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid content-start">
-          {(design || tryOn) && (
+          {(design || picture) && (
             <div className="flex flex-wrap border-b border-hair bg-plate">
               {design && (
                 <Link
@@ -178,13 +183,13 @@ export default async function Booking({ params }: { params: Promise<{ id: string
                   />
                 </Link>
               )}
-              {tryOn && side && (
+              {picture && (
                 <a
-                  href={`/files/${tryOn.imageKey}/full`}
+                  href={`/files/${picture.imageKey}/full`}
                   className="relative block h-72 min-w-60 flex-1 border-hair outline-offset-[-3px] not-first:border-l"
                 >
                   <Image
-                    src={`/files/${tryOn.imageKey}`}
+                    src={`/files/${picture.imageKey}`}
                     alt="How it looks on them"
                     fill
                     sizes="(min-width: 64rem) 30rem, 100vw"
