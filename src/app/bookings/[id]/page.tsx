@@ -118,6 +118,21 @@ export default async function Booking({ params }: { params: Promise<{ id: string
           estimateHigh !== null &&
           `probably ${money(estimateLow, currency)} to ${money(estimateHigh, currency)}`,
     ],
+    [
+      'To read',
+      side === 'client' && status === 'CONFIRMED' ? (
+        <Link href="/notes/before-your-first-tattoo" className="link">
+          What to do on the day
+        </Link>
+      ) : (
+        side === 'client' &&
+        status === 'COMPLETED' && (
+          <Link href="/notes/aftercare" className="link">
+            How to look after it
+          </Link>
+        )
+      ),
+    ],
   ];
 
   const until = holdUntil > new Date() && sayWhen(holdUntil, timeZone);

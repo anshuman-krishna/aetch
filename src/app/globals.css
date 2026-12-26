@@ -126,6 +126,59 @@
   }
 }
 
+/* the notes: text to read from top to bottom */
+@utility reading {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  & > :where(p, ul, table, figure) {
+    max-width: 40rem;
+    margin-block: 0.9rem;
+  }
+  & > h2 {
+    margin-top: 2.25rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  & h3 {
+    font-weight: 600;
+  }
+  & > ul:not([class]) {
+    list-style: square;
+    padding-left: 1.2rem;
+    & > li {
+      margin-top: 0.35rem;
+      &::marker {
+        color: var(--violet);
+      }
+    }
+  }
+  & a:not(:has(img)) {
+    @apply link;
+  }
+  & :where(caption, figcaption) {
+    margin-top: 0.5rem;
+    color: var(--soft);
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+  & :where(th, td) {
+    border-top: 1px solid var(--hair);
+    padding: 0.45rem 1rem 0.45rem 0;
+    text-align: left;
+    font-weight: 400;
+  }
+  & table {
+    width: 100%;
+    caption-side: bottom;
+  }
+  & thead th {
+    @apply caps;
+    border: 0;
+    color: var(--soft);
+  }
+}
+
 @utility link {
   color: var(--violet);
   text-decoration: underline;

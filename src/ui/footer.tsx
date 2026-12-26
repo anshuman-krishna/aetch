@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 const links = {
+  '/notes': 'Before and after',
   '/events': 'Conventions',
   '/draw': 'Describe a tattoo',
   '/welcome/artist': 'For artists',
