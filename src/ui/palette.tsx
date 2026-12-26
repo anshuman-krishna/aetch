@@ -111,8 +111,9 @@ export function Palette({ pages }: { pages: Place[] }) {
       >
         <input
           autoFocus
-          type="search"
+          type="text"
           role="combobox"
+          enterKeyHint="go"
           aria-label="A page, a drawing, an artist, a shop or a city"
           aria-expanded="true"
           aria-controls={`${id}-list`}
