@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import type { Placement } from '@prisma/client';
+import type { Attendance, Placement } from '@prisma/client';
 import sharp from 'sharp';
 import { drawings, type DrawingName } from '../src/flash-art';
 import { random, toSvg } from '../src/flash-art/kit';
@@ -8,9 +8,11 @@ import { sayWhen } from '../src/lib/dates';
 import { slugify } from '../src/lib/slug';
 import { planFor } from '../src/server/bookings';
 import { db } from '../src/server/db';
+import { addEvent } from '../src/server/events';
 import { keepPicture } from '../src/server/pictures';
 import { bookings } from './seed/bookings';
 import { designs } from './seed/designs';
+import { events } from './seed/events';
 import { finished, photograph } from './seed/finished';
 import { artists, clients, shops } from './seed/people';
 import { posts } from './seed/posts';
@@ -425,6 +427,23 @@ async function desk() {
   });
 }
 
+async function gather() {
+  for (const { inDays, days, opens, closes, going, perhaps = [], ...event } of events) {
+    const first = addDays(dayIn(new Date(), event.timeZone), inDays);
+    const { slug } = await addEvent({
+      ...event,
+      startsAt: instantOf(first, opens * 60, event.timeZone),
+      endsAt: instantOf(addDays(first, days - 1), closes * 60, event.timeZone),
+    });
+    const { id: eventId } = await db.event.findUniqueOrThrow({ where: { slug } });
+    const guests = (names: string[], answer: Attendance) =>
+      names.map((username) => ({ eventId, userId: idOf.get(username)!, answer }));
+    await db.eventGuest.createMany({
+      data: [...guests(going, 'GOING'), ...guests(perhaps, 'INTERESTED')],
+    });
+  }
+}
+
 async function seed() {
   const { values } = parseArgs({ options: { force: { type: 'boolean' } }, strict: false });
   if (process.env.NODE_ENV === 'production' && !values.force)
@@ -443,6 +462,7 @@ async function seed() {
   await appointments();
   await conversations();
   await talk();
+  await gather();
   await desk();
   console.log(
     `  ${idOf.size} people, ${shops.length} shops. sign in as any of them at /sign-in/dev`,

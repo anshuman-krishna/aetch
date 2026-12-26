@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { readClockTime } from './clock';
+import { instantOf, readClockTime } from './clock';
 import { details, keysOf, palettes, placements, styles } from './labels';
 import { readSpot } from './map';
 import { isTimeZone } from './places';
@@ -132,6 +132,30 @@ export const daysOffFields = z
   .refine(({ startsOn, endsOn }) => startsOn <= endsOn, {
     path: ['endsOn'],
     error: 'the last day comes before the first',
+  });
+
+export const eventFields = z
+  .object({
+    name: z.string({ error: 'what is it called?' }).trim().min(2).max(120),
+    description: line(4000).nullish(),
+    venue: line(120).nullish(),
+    city: z.string({ error: 'which city?' }).trim().min(1).max(80),
+    country: z.string({ error: 'which country?' }).trim().min(1).max(80),
+    website: website.nullish(),
+    timeZone,
+    startsOn: day,
+    opens: time,
+    endsOn: day,
+    closes: time,
+  })
+  .transform(({ startsOn, opens, endsOn, closes, ...rest }) => ({
+    ...rest,
+    startsAt: instantOf(startsOn, opens, rest.timeZone),
+    endsAt: instantOf(endsOn, closes, rest.timeZone),
+  }))
+  .refine(({ startsAt, endsAt }) => startsAt < endsAt, {
+    path: ['endsOn'],
+    error: 'it closes before it opens',
   });
 
 export const reviewFields = z.object({

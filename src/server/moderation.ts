@@ -141,6 +141,8 @@ export const actions = [
   'let back in',
   'vouched for',
   'stopped vouching for',
+  'announced',
+  'changed',
 ] as const;
 
 /** Who did what to whom. Names are kept as they were, so the log still reads when somebody has left. */

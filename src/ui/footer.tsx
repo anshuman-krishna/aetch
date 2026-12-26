@@ -1,0 +1,20 @@
+import Link from 'next/link';
+
+const links = {
+  '/events': 'Conventions',
+  '/draw': 'Describe a tattoo',
+  '/welcome/artist': 'For artists',
+  '/welcome/shop': 'For shops',
+};
+
+export const Footer = () => (
+  <footer className="mx-auto w-full max-w-[86rem] px-4 pb-10 sm:px-6 min-[90rem]:px-1">
+    <nav aria-label="More" className="flex flex-wrap gap-x-6 gap-y-1">
+      {Object.entries(links).map(([href, label]) => (
+        <Link key={href} href={href} className="caps py-2 text-soft hover:text-violet">
+          {label}
+        </Link>
+      ))}
+    </nav>
+  </footer>
+);

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Archivo, Grenze_Gotisch } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { env } from '@/server/env';
+import { Footer } from '@/ui/footer';
 import { Masthead } from '@/ui/masthead';
 import './globals.css';
 
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="max-md:pb-[calc(3rem+env(safe-area-inset-bottom))]">
         <Masthead />
         {children}
+        <Footer />
       </body>
     </html>
   );

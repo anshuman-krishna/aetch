@@ -37,6 +37,17 @@ export function ago(at: Date): string {
   return say('UTC', { day: 'numeric', month: 'long', year: yearIn(at, 'UTC') })(at);
 }
 
+/** 5 to 7 March 2027, or one day when it is only one */
+export function sayDays(from: Date, to: Date, zone: string): string {
+  const format = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return format.formatRange(from, to).replace(/\s*–\s*/, ' to ');
+}
+
 /** Tuesday 29 December, 10:00 */
 export const sayWhen = (at: Date, zone: string) => `${sayDay(at, zone)}, ${sayTime(at, zone)}`;
 
