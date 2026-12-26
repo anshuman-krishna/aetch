@@ -278,7 +278,7 @@ export async function readLog({ q, action, page }: { q?: string; action?: string
     action,
     ...(q && { OR: [{ actorName: containing(q) }, { target: containing(q) }] }),
   };
-  const [entries, total] = await db.$transaction([
+  const [entries, total] = await Promise.all([
     db.auditEntry.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

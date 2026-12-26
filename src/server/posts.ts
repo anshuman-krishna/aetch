@@ -37,7 +37,7 @@ async function findPosts(
   orderBy: Prisma.PostOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }],
 ) {
   const all = { AND: [stillUp, where] };
-  const [posts, total] = await db.$transaction([
+  const [posts, total] = await Promise.all([
     db.post.findMany({
       where: all,
       select: postFields,

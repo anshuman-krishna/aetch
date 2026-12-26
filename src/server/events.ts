@@ -22,7 +22,7 @@ const countsOf = async (eventIds: string[]) => {
 export async function eventsList(over: boolean, page: number) {
   const now = new Date();
   const where = { endsAt: over ? { lt: now } : { gte: now } } satisfies Prisma.EventWhereInput;
-  const [events, total] = await db.$transaction([
+  const [events, total] = await Promise.all([
     db.event.findMany({
       where,
       orderBy: [{ startsAt: over ? 'desc' : 'asc' }, { id: 'asc' }],
