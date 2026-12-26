@@ -33,3 +33,19 @@ test('it follows one drawing to a free time with the one who drew it', async ({ 
   await expect(page).toHaveURL(/\/artists\/[a-z-]+\/book\?design=/);
   await expect(page.getByText(drawing).first()).toBeVisible();
 });
+
+test('a tab gets an icon, and a link to the site a picture', async ({ page }) => {
+  await page.goto('/');
+  const icons = page.locator('link[rel="icon"], link[rel="apple-touch-icon"]');
+  const picture = page.locator('meta[property="og:image"]');
+  const addresses = [
+    ...(await icons.evaluateAll((all) => all.map((one) => (one as HTMLLinkElement).href))),
+    ...(await picture.evaluateAll((all) => all.map((one) => (one as HTMLMetaElement).content))),
+  ];
+  expect(addresses).toHaveLength(4);
+  for (const address of addresses) {
+    const answer = await page.request.get(address);
+    expect([address, answer.status()]).toEqual([address, 200]);
+    expect(answer.headers()['content-type']).toMatch(/^image\//);
+  }
+});

@@ -1,4 +1,6 @@
 import { GET } from '@/app/api/find/route';
+import { GET as robots } from '@/app/robots.txt/route';
+import { GET as sitemap } from '@/app/sitemap.xml/route';
 import { db } from '@/server/db';
 import { aPerson, call } from './world';
 
@@ -52,6 +54,23 @@ test('nobody who was suspended turns up', async () => {
   await anArtist('Ghostly', 'Lyon');
   const found: { label: string }[] = await look('ghost');
   expect(found.map(({ label }) => label).sort()).toEqual(['Ghostly', 'Moth of Ghostly']);
+});
+
+test('search engines get what is on the wall, and are asked to leave people alone', async () => {
+  await anArtist('Vera', 'Porto');
+  await anArtist('Vanished', 'Porto', new Date());
+  const { body, headers } = await call(sitemap);
+  expect(headers.get('content-type')).toBe('application/xml');
+  const listed = [...body.matchAll(/<loc>http:\/\/localhost:3000([^<]*)<\/loc>/g)].map(
+    ([, path]: string[]) => path,
+  );
+  for (const path of ['/', '/flash/moth-vera', '/artists/vera', '/shops', '/notes/aftercare'])
+    expect(listed).toContain(path);
+  expect(listed.filter((path) => path.includes('vanished'))).toEqual([]);
+
+  const { body: asked } = await call(robots);
+  expect(asked).toContain('Disallow: /people/\nDisallow: /wall\n');
+  expect(asked).toContain('Sitemap: http://localhost:3000/sitemap.xml');
 });
 
 test('one letter is not enough to look for', async () => {

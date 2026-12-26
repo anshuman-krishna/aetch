@@ -102,6 +102,8 @@ test('who may call what', async () => {
       "POST /api/try-ons: member",
       "GET /art/[name]: anyone",
       "GET /files/[kind]/[id]/[size]: anyone",
+      "GET /robots.txt: anyone",
+      "GET /sitemap.xml: anyone",
     ]
   `);
 });

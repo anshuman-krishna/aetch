@@ -51,6 +51,10 @@ function Kept() {
         </tbody>
       </table>
       <p>
+        Everybody means everybody, but search engines are asked to leave the wall and people’s pages
+        alone.
+      </p>
+      <p>
         Messages are stored the way you typed them, so whoever runs the server could read them. Do
         not write anything in one that you would not put on a postcard.
       </p>
