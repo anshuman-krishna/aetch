@@ -14,6 +14,7 @@ import { Block, LetIn } from '@/ui/block';
 import { ButtonLink } from '@/ui/button';
 import { Page } from '@/ui/page';
 import { PostWall } from '@/ui/post';
+import { Report } from '@/ui/report';
 import { Tabs } from '@/ui/tabs';
 import { Toggle } from '@/ui/toggle';
 import { Verified } from '@/ui/verified';
@@ -119,12 +120,16 @@ export default async function Person({ params, searchParams }: Props) {
               Likes {taste.map((style) => styles[style].toLowerCase()).join(', ')}
             </p>
           )}
-          {blocked &&
-            (blocked.mine ? (
-              <LetIn username={username!} />
-            ) : (
-              <Block username={username!} name={name} className="top-full left-0 mt-2" />
-            ))}
+          {blocked && (
+            <div className="flex items-center gap-4">
+              {blocked.mine ? (
+                <LetIn username={username!} />
+              ) : (
+                <Block username={username!} name={name} className="top-full left-0 mt-2" />
+              )}
+              <Report target="PERSON" id={id} what={name} className="top-full left-0 mt-2" />
+            </div>
+          )}
         </div>
         <dl className="flex gap-6 sm:text-right">
           {[

@@ -16,7 +16,7 @@ export const happened: Record<BookingStatus, (who: string) => string> = {
   REQUESTED: (who) => `${who} asked`,
   CONFIRMED: (who) => `${who} said yes`,
   DECLINED: (who) => `${who} said no`,
-  CANCELLED: (who) => `${who} cancelled`,
+  CANCELLED: (who) => (who ? `${who} cancelled` : 'Cancelled, somebody has left Aetch'),
   EXPIRED: () => 'Nobody answered in time',
   COMPLETED: () => 'Finished',
   NO_SHOW: () => 'Nobody came',

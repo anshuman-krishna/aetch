@@ -396,6 +396,35 @@ async function talk() {
   });
 }
 
+/** Who has been checked, and one thing somebody would like to have looked at. */
+async function desk() {
+  const actor = { actorId: idOf.get('ida')!, actorName: names.get('ida')! };
+  const checked = { where: { verified: true }, select: { id: true, name: true } } as const;
+  const pages = [...(await db.shop.findMany(checked)), ...(await db.artist.findMany(checked))];
+  await db.auditEntry.createMany({
+    data: pages.map(({ id, name }, i) => ({
+      ...actor,
+      action: 'vouched for',
+      target: name,
+      targetId: id,
+      createdAt: ago(80 - i * 5),
+    })),
+  });
+  const { id } = await db.design.findFirstOrThrow({
+    where: { title: 'Ringed planet', kind: 'FLASH' },
+  });
+  await db.report.create({
+    data: {
+      reporterId: idOf.get('kiran')!,
+      target: 'DESIGN',
+      targetId: id,
+      reason:
+        'I am fairly sure I have seen this one on another wall, dots and all. Can you ask him?',
+      createdAt: ago(0.4),
+    },
+  });
+}
+
 async function seed() {
   const { values } = parseArgs({ options: { force: { type: 'boolean' } }, strict: false });
   if (process.env.NODE_ENV === 'production' && !values.force)
@@ -414,6 +443,7 @@ async function seed() {
   await appointments();
   await conversations();
   await talk();
+  await desk();
   console.log(
     `  ${idOf.size} people, ${shops.length} shops. sign in as any of them at /sign-in/dev`,
   );

@@ -64,6 +64,7 @@ export async function Masthead() {
         ]
       : [['/welcome/artist', 'Open an artist page']]),
     ...(me?.shop ? [['/studio/shop', 'Your shop']] : []),
+    ...(me?.isAdmin ? [['/admin', 'The desk']] : []),
     ['/settings', 'Settings'],
   ];
   const theme = ((await cookies()).get('theme')?.value ?? 'system') as Theme;

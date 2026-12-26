@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { slugify } from '@/lib/slug';
-import { db } from './db';
+import { containing, db } from './db';
 
 const live = { owner: { suspendedAt: null } } satisfies Prisma.ShopWhereInput;
 
@@ -59,7 +59,7 @@ export async function shopCities(): Promise<City[]> {
 }
 
 export async function findShops({ city, q, page }: z.output<typeof shopFilters>) {
-  const contains = q && { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const };
+  const contains = q && containing(q);
   const where: Prisma.ShopWhereInput = {
     ...live,
     ...(city && { city: { equals: city, mode: 'insensitive' } }),

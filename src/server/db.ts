@@ -35,3 +35,9 @@ export function isUniqueClash(err: unknown): boolean {
 export function isMissing(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025';
 }
+
+/** For searching in a text. % and _ mean something to LIKE, and nothing to whoever typed them. */
+export const containing = (text: string) => ({
+  contains: text.replace(/[\\%_]/g, '\\$&'),
+  mode: 'insensitive' as const,
+});

@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { keysOf, palettes, placements, styles } from '@/lib/labels';
-import { db } from './db';
+import { containing, db } from './db';
 import { take } from './limits';
 import type { Me } from './session';
 
@@ -70,8 +70,7 @@ async function rising(): Promise<string[]> {
 
 export async function findDesigns(filters: WallFilters) {
   const { kind, style, placement, palette, q, sort, page } = filters;
-  // % and _ mean something to LIKE, and nothing to somebody looking for them
-  const contains = q && { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const };
+  const contains = q && containing(q);
   const where: Prisma.DesignWhereInput = {
     ...onTheWall,
     kind: kindNames[kind],

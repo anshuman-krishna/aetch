@@ -17,6 +17,7 @@ import { Field } from '@/ui/field';
 import { Page } from '@/ui/page';
 import { LikeButton, PostFoot } from '@/ui/post';
 import { Seen } from '@/ui/seen';
+import { Report } from '@/ui/report';
 import { SendForm } from '@/ui/send-form';
 import { Words } from '@/ui/words';
 
@@ -99,9 +100,12 @@ export default async function PostPage({ params }: Props) {
           <div className="grid gap-3 p-4 sm:p-6">
             {caption && <Words className="text-lg">{caption}</Words>}
             <PostFoot post={post} />
-            <p>
+            <div className="flex items-center gap-2">
               <LikeButton post={post} on={likes.has(id)} signedIn={!!me} wide />
-            </p>
+              {me && !mine && (
+                <Report target="POST" id={id} what="the post" className="top-full left-0 mt-2" />
+              )}
+            </div>
           </div>
           <section aria-labelledby="said" className="border-t border-ink">
             <h2 id="said" className="border-b border-hair px-4 py-3 text-xl font-semibold sm:px-6">
@@ -125,6 +129,9 @@ export default async function PostPage({ params }: Props) {
                     </p>
                     <Words>{body}</Words>
                   </div>
+                  {me && who.id !== me.id && (
+                    <Report target="COMMENT" id={key} what={`what ${nameOf(who)} said`} />
+                  )}
                   {(mine || who.id === me?.id) && (
                     <SendForm
                       to={`/api/comments/${key}`}

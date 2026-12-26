@@ -13,6 +13,7 @@ import { viewer } from '@/server/viewer';
 import { ButtonLink } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { Page } from '@/ui/page';
+import { Report } from '@/ui/report';
 import { PinButton, PlateWall } from '@/ui/plate';
 import { PostWall } from '@/ui/post';
 import { PlateView } from './plate-view';
@@ -135,7 +136,7 @@ export default async function Design({ params }: Props) {
                 Book it with {artist.name.split(' ')[0]}
               </ButtonLink>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <PinButton wide design={design} on={pins.has(id)} signedIn={!!me} />
               {me && (
                 <SheetMenu
@@ -143,6 +144,7 @@ export default async function Design({ params }: Props) {
                   sheets={sheets.map(({ items, ...sheet }) => ({ ...sheet, on: items.length > 0 }))}
                 />
               )}
+              {me && !own && <Report target="DESIGN" id={id} what="the drawing" />}
             </div>
           </div>
           {design.notes && <p className="max-w-prose">{design.notes}</p>}

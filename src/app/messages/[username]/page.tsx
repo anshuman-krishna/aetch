@@ -9,6 +9,7 @@ import { threadWith } from '@/server/messages';
 import { requireViewer } from '@/server/viewer';
 import { Block, LetIn } from '@/ui/block';
 import { Icon } from '@/ui/icons';
+import { Report } from '@/ui/report';
 import { Thread } from './thread';
 
 export const metadata: Metadata = { title: 'Messages' };
@@ -65,8 +66,9 @@ export default async function ThreadPage({ params, searchParams }: Props) {
           </Link>
         )}
         {messages.length > 0 && !blocked.mine && (
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
             <Block username={username} name={name} />
+            <Report target="PERSON" id={them.id} what={name} />
           </div>
         )}
       </header>

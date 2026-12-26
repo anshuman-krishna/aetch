@@ -354,12 +354,19 @@ export async function moveBooking(me: Me, id: string, { to, note, price, minutes
   }
 }
 
+interface End {
+  to: 'DECLINED' | 'CANCELLED';
+  side: Side;
+  /** when it was not them who did it */
+  by?: 'system';
+  says?: (who: string, when: string) => string;
+}
+
 /** Ends whatever is still ahead and fits, for one side. Returns the letters to the other. */
 async function endAll(
   tx: Tx,
   where: Prisma.BookingWhereInput,
-  to: 'DECLINED' | 'CANCELLED',
-  side: Side,
+  { to, side, by, says = (who, when) => `${who} ${words[to]} ${when}` }: End,
 ): Promise<(Mail | null)[]> {
   const ended = await tx.booking.updateManyAndReturn({
     where: { ...where, startsAt: { gt: new Date() } },
@@ -368,10 +375,10 @@ async function endAll(
   });
   const letters = [];
   for (const { id, clientId, clientName, startsAt, timeZone, artist } of ended) {
-    await tx.bookingEvent.create({ data: { bookingId: id, status: to, by: side } });
+    await tx.bookingEvent.create({ data: { bookingId: id, status: to, by: by ?? side } });
     const [who, other] = side === 'client' ? [clientName, artist.userId] : [artist.name, clientId];
     if (!other) continue;
-    const text = `${who} ${words[to]} ${sayWhen(startsAt, timeZone)}`;
+    const text = says(who, sayWhen(startsAt, timeZone));
     await notify(other, { kind: 'BOOKING', text, href: `/bookings/${id}` }, tx);
     letters.push(await letterMoved(id, to, side, tx));
   }
@@ -384,7 +391,21 @@ export async function withdraw(tx: Tx, me: string, them: string) {
   const asked = { status, clientId: them, artist: { userId: me } } as const;
   const asking = { status, clientId: me, artist: { userId: them } } as const;
   return [
-    ...(await endAll(tx, asked, 'DECLINED', 'artist')),
-    ...(await endAll(tx, asking, 'CANCELLED', 'client')),
+    ...(await endAll(tx, asked, { to: 'DECLINED', side: 'artist' })),
+    ...(await endAll(tx, asking, { to: 'CANCELLED', side: 'client' })),
+  ];
+}
+
+/** Calls off everything still ahead of somebody who leaves or is shut out. */
+export async function callOff(tx: Tx, userId: string) {
+  const ahead = { status: { in: ['REQUESTED', 'CONFIRMED'] } } satisfies Prisma.BookingWhereInput;
+  const off = {
+    to: 'CANCELLED',
+    by: 'system',
+    says: (who: string, when: string) => `${who} is not here any more, so ${when} is off`,
+  } as const;
+  return [
+    ...(await endAll(tx, { ...ahead, clientId: userId }, { ...off, side: 'client' })),
+    ...(await endAll(tx, { ...ahead, artist: { userId } }, { ...off, side: 'artist' })),
   ];
 }
